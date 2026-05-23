@@ -23,6 +23,7 @@ func newContextCommand() *cobra.Command {
 	var budget int
 	var stripImports bool
 	var compression string
+	var fromInvestigation string
 
 	cmd := &cobra.Command{
 		Use:   "context",
@@ -47,14 +48,15 @@ func newContextCommand() *cobra.Command {
 				cfg.MinimalContext.StripImports = true
 			}
 			return runContext(root, cfg, git, contextRequest{
-				files:       files,
-				minimal:     minimal,
-				symbol:      symbol,
-				aroundError: aroundError,
-				changed:     changed,
-				deps:        deps,
-				budget:      budget,
-				compression: compression,
+				files:             files,
+				minimal:           minimal,
+				symbol:            symbol,
+				aroundError:       aroundError,
+				changed:           changed,
+				deps:              deps,
+				budget:            budget,
+				compression:       compression,
+				fromInvestigation: fromInvestigation,
 			})
 		},
 	}
@@ -68,18 +70,20 @@ func newContextCommand() *cobra.Command {
 	cmd.Flags().IntVar(&budget, "budget", 0, "Approximate token budget for generated context")
 	cmd.Flags().BoolVar(&stripImports, "strip-imports", false, "Omit imports unless they are likely relevant")
 	cmd.Flags().StringVar(&compression, "compression", "", "Prompt compression mode: light, medium, aggressive")
+	cmd.Flags().StringVar(&fromInvestigation, "from-investigation", "", "Read confirmed file paths from an investigation confirmed-files.txt")
 	return cmd
 }
 
 type contextRequest struct {
-	files       []string
-	minimal     bool
-	symbol      string
-	aroundError string
-	changed     bool
-	deps        []string
-	budget      int
-	compression string
+	files             []string
+	minimal           bool
+	symbol            string
+	aroundError       string
+	changed           bool
+	deps              []string
+	budget            int
+	compression       string
+	fromInvestigation string
 }
 
 func runContext(root string, cfg config.Config, git gitpkg.Runner, req contextRequest) error {
@@ -87,6 +91,16 @@ func runContext(root string, cfg config.Config, git gitpkg.Runner, req contextRe
 	sections = append(sections, compactHeader(compress.Mode(req.compression)))
 
 	switch {
+	case req.fromInvestigation != "":
+		paths, err := readConfirmedFiles(req.fromInvestigation)
+		if err != nil {
+			return err
+		}
+		collected, err := contextpkg.Collect(root, paths, cfg)
+		if err != nil {
+			return err
+		}
+		return contextpkg.Render(os.Stdout, root, collected)
 	case req.symbol != "":
 		symbols, err := smartcontext.FindSymbol(root, cfg, req.symbol)
 		if err != nil {
@@ -150,6 +164,25 @@ func runContext(root string, cfg config.Config, git gitpkg.Runner, req contextRe
 
 	fmt.Print(smartcontext.ApplyBudget(sections, req.budget))
 	return nil
+}
+
+func readConfirmedFiles(path string) ([]string, error) {
+	data, err := os.ReadFile(path)
+	if err != nil {
+		return nil, err
+	}
+	var files []string
+	for _, line := range strings.Split(string(data), "\n") {
+		line = strings.TrimSpace(line)
+		if line == "" || strings.HasPrefix(line, "#") {
+			continue
+		}
+		files = append(files, line)
+	}
+	if len(files) == 0 {
+		return nil, fmt.Errorf("no confirmed files found in %s", path)
+	}
+	return files, nil
 }
 
 func compactHeader(mode compress.Mode) string {

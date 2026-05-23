@@ -1,0 +1,50 @@
+Investigation rules for codepatch workflow.
+
+Use investigation mode when the user asks to debug, investigate, analyze, trace, or understand a bug before changing code.
+
+Do not generate a patch by default in investigation mode.
+Do not apply anything.
+Do not directly edit files.
+
+Investigation output location:
+- Save reports under `.codepatch/ai-generated/`.
+- Filename format: `YYYYMMDD-HHMMSS-investigation.txt`.
+
+Report format:
+
+Investigation:
+- likely runtime flow
+- suspicious files
+- possible failure points
+- missing context
+- recommended files for patch generation
+
+Confirmed files:
+- one file path per line
+
+Next step:
+- Run `codepatch context --files <confirmed files>`.
+- Or ask the AI to generate a patch using those confirmed files.
+
+If command execution is available, optionally create:
+
+`.codepatch/ai-generated/confirmed-files.txt`
+
+Format:
+
+# Edit this list before generating patch context.
+# One file path per line.
+
+path/to/FileOne.kt
+path/to/FileTwo.kt
+
+Investigation behavior:
+- Analyze likely cause first.
+- Identify the most suspicious files and flow gaps.
+- Ask for missing context if needed.
+- Prefer small, surgical fixes later.
+- Only suggest a patch if confidence is high.
+- If suggesting files for patching, output them under "Confirmed files".
+
+Do not use "return diff only" in investigation mode.
+Investigation mode is diagnostic, not patching.

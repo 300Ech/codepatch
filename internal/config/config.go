@@ -21,6 +21,7 @@ type Config struct {
 	Compression         Compression    `yaml:"compression"`
 	MinimalContext      MinimalContext `yaml:"minimal_context"`
 	RepoMap             RepoMap        `yaml:"repo_map"`
+	Investigation       Investigation  `yaml:"investigation"`
 }
 
 type AIReport struct {
@@ -44,6 +45,17 @@ type MinimalContext struct {
 type RepoMap struct {
 	Enabled           bool `yaml:"enabled"`
 	MaxSymbolsPerFile int  `yaml:"max_symbols_per_file"`
+}
+
+type Investigation struct {
+	MaxCandidateFiles     int                 `yaml:"max_candidate_files"`
+	MaxFilesInPrompt      int                 `yaml:"max_files_in_prompt"`
+	MaxSnippetsPerFile    int                 `yaml:"max_snippets_per_file"`
+	SnippetContextLines   int                 `yaml:"snippet_context_lines"`
+	IncludeTests          bool                `yaml:"include_tests"`
+	IncludeRecentGitFiles bool                `yaml:"include_recent_git_files"`
+	IncludeRepoMap        bool                `yaml:"include_repo_map"`
+	KeywordGroups         map[string][]string `yaml:"keyword_groups"`
 }
 
 func Default() Config {
@@ -71,6 +83,29 @@ func Default() Config {
 		RepoMap: RepoMap{
 			Enabled:           true,
 			MaxSymbolsPerFile: 20,
+		},
+		Investigation: Investigation{
+			MaxCandidateFiles:     30,
+			MaxFilesInPrompt:      12,
+			MaxSnippetsPerFile:    3,
+			SnippetContextLines:   40,
+			IncludeTests:          true,
+			IncludeRecentGitFiles: true,
+			IncludeRepoMap:        true,
+			KeywordGroups: map[string][]string{
+				"android_call": {
+					"ringtone",
+					"AudioManager",
+					"audio focus",
+					"NotificationChannel",
+					"foreground service",
+					"fullScreenIntent",
+					"FirebaseMessagingService",
+					"push",
+					"wake lock",
+					"telecom",
+				},
+			},
 		},
 	}
 }
@@ -124,6 +159,21 @@ func applyDefaults(cfg *Config) {
 	}
 	if cfg.RepoMap.MaxSymbolsPerFile <= 0 {
 		cfg.RepoMap.MaxSymbolsPerFile = Default().RepoMap.MaxSymbolsPerFile
+	}
+	if cfg.Investigation.MaxCandidateFiles <= 0 {
+		cfg.Investigation.MaxCandidateFiles = Default().Investigation.MaxCandidateFiles
+	}
+	if cfg.Investigation.MaxFilesInPrompt <= 0 {
+		cfg.Investigation.MaxFilesInPrompt = Default().Investigation.MaxFilesInPrompt
+	}
+	if cfg.Investigation.MaxSnippetsPerFile <= 0 {
+		cfg.Investigation.MaxSnippetsPerFile = Default().Investigation.MaxSnippetsPerFile
+	}
+	if cfg.Investigation.SnippetContextLines <= 0 {
+		cfg.Investigation.SnippetContextLines = Default().Investigation.SnippetContextLines
+	}
+	if cfg.Investigation.KeywordGroups == nil {
+		cfg.Investigation.KeywordGroups = Default().Investigation.KeywordGroups
 	}
 }
 

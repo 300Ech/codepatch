@@ -34,3 +34,24 @@ minimal_context:
 repo_map:
   enabled: true
   max_symbols_per_file: 20
+
+investigation:
+  max_candidate_files: 30
+  max_files_in_prompt: 12
+  max_snippets_per_file: 3
+  snippet_context_lines: 40
+  include_tests: true
+  include_recent_git_files: true
+  include_repo_map: true
+  keyword_groups:
+    android_call:
+      - ringtone
+      - AudioManager
+      - audio focus
+      - NotificationChannel
+      - foreground service
+      - fullScreenIntent
+      - FirebaseMessagingService
+      - push
+      - wake lock
+      - telecom

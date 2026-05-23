@@ -1,0 +1,13 @@
+diff --git a/app/src/main/java/com/example/UserProfileViewModel.kt b/app/src/main/java/com/example/UserProfileViewModel.kt
+index 1111111..2222222 100644
+--- a/app/src/main/java/com/example/UserProfileViewModel.kt
++++ b/app/src/main/java/com/example/UserProfileViewModel.kt
+@@ -24,7 +24,7 @@ class UserProfileViewModel(
+     fun bind(user: User) {
+         _state.value = UserProfileState(
+             id = user.id,
+-            displayName = user.displayName.trim(),
++            displayName = user.displayName?.trim().orEmpty(),
+             avatarUrl = user.avatarUrl
+         )
+     }

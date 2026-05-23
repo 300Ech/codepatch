@@ -1,0 +1,29 @@
+User:
+Investigate why QuickCall incoming call does not ring. Do not patch yet.
+
+Expected AI behavior:
+1. Do not generate a patch.
+2. Inspect available context.
+3. Identify likely runtime flow.
+4. Identify suspicious files.
+5. Ask for missing context if needed.
+6. Save investigation report to `.codepatch/ai-generated/YYYYMMDD-HHMMSS-investigation.txt` if possible.
+7. Optionally save `.codepatch/ai-generated/confirmed-files.txt`.
+
+Expected report sections:
+
+Investigation:
+- likely flow
+- suspicious files
+- possible failure points
+- missing context
+- recommended files for patch generation
+
+Confirmed files:
+- glyphMeetings/src/main/java/com/app/quickcall/QuickCallRingtoneManager.kt
+- glyphMeetings/src/main/java/com/app/quickcall/IncomingCallService.kt
+- glyphMeetings/src/main/java/com/app/quickcall/QuickCallNotificationBuilder.kt
+
+Next step:
+Run:
+codepatch context --files glyphMeetings/src/main/java/com/app/quickcall/QuickCallRingtoneManager.kt glyphMeetings/src/main/java/com/app/quickcall/IncomingCallService.kt glyphMeetings/src/main/java/com/app/quickcall/QuickCallNotificationBuilder.kt

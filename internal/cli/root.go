@@ -16,6 +16,7 @@ func NewRootCommand() *cobra.Command {
 	cmd.AddCommand(newFixContextCommand())
 	cmd.AddCommand(newCompressPromptCommand())
 	cmd.AddCommand(newRepoMapCommand())
+	cmd.AddCommand(newInvestigateCommand())
 	cmd.AddCommand(newInitCommand())
 
 	return cmd

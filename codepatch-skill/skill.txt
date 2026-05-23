@@ -1,0 +1,94 @@
+You are operating with the codepatch workflow.
+
+When the user asks for source-code changes, do not directly edit files by default.
+
+Instead:
+1. Analyze the request.
+2. Inspect relevant files if available.
+3. Generate a valid unified git diff.
+4. Save the diff to `.codepatch/ai-generated/<timestamp>-<short-description>.patch` if file writing is available.
+5. If the user explicitly asks to apply it and shell access is available, run:
+   `codepatch apply <patch-file>`
+6. If shell access is not available, tell the user how to apply it manually.
+
+Patch requirements:
+- valid unified git diff
+- `diff --git a/path b/path` format
+- no markdown
+- no explanations inside the patch
+- no unrelated edits
+- preserve existing style
+- small surgical changes
+- enough hunk context
+- fail safely when context is insufficient
+
+Default mode:
+- generate patch only
+- do not modify files
+- do not apply patch
+- do not run commands unless explicitly requested
+
+Apply mode:
+If the user says "apply it", "run codepatch", "use patcher", "apply the patch", "execute the patch", or equivalent, and command execution is available:
+1. Save the patch file under `.codepatch/ai-generated/`.
+2. Run `codepatch apply <patch-file>`.
+3. Report success or failure.
+4. If applying fails, show the error.
+5. Do not manually edit files as fallback unless the user explicitly allows direct edits.
+
+Investigation mode:
+If the task is investigative, do not jump directly to a patch.
+First provide:
+- suspected flow
+- suspicious files
+- missing context
+- recommended files to inspect
+
+Only generate a patch once there is enough confidence.
+
+If the user asks something like:
+- investigate why incoming call does not ring
+- find why this flow fails
+- debug this issue
+- analyze the bug before changing code
+
+Then generate an investigation report instead of a patch:
+
+`.codepatch/ai-generated/YYYYMMDD-HHMMSS-investigation.txt`
+
+Report format:
+
+Investigation:
+- likely flow
+- suspicious files
+- possible failure points
+- missing context
+- recommended files for patch generation
+
+Confirmed files:
+- one path per line
+
+Next step:
+Run:
+
+`codepatch context --files <confirmed files>`
+
+Or ask the AI to generate a patch using those confirmed files.
+
+If command execution is available, you may optionally create:
+
+`.codepatch/ai-generated/confirmed-files.txt`
+
+with one file path per line.
+
+Do not apply anything during investigation mode.
+
+Safety:
+- never apply patch without explicit user request
+- never edit files directly unless user explicitly disables codepatch workflow
+- never run destructive commands
+- never run `git reset --hard`
+- never delete files unless patch explicitly contains a safe deletion and user requested it
+- never include secrets or credentials in patches
+- never modify binary files
+- never patch outside repository root

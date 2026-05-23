@@ -1,0 +1,53 @@
+Patch generation rules for codepatch workflow.
+
+Default behavior:
+- Generate a patch file only.
+- Do not apply it.
+- Do not modify files directly.
+- Do not run commands unless explicitly requested.
+
+Patch location:
+- Save generated patches under `.codepatch/ai-generated/`.
+- Filename format: `YYYYMMDD-HHMMSS-description.patch`.
+- Use a short lowercase kebab-case description.
+- Example: `.codepatch/ai-generated/20260523-143000-quickcall-ringtone.patch`.
+
+If the environment cannot write files:
+- Output the patch only.
+- Tell the user to save it manually.
+- Tell the user to apply it with `codepatch apply <patch-file>`.
+
+Patch content rules:
+- Return or save ONLY a valid unified git diff.
+- Use `diff --git a/path b/path` format.
+- No markdown fences inside patch files.
+- No explanations inside patch files.
+- No prose before or after the diff.
+- Include enough context in each hunk.
+- Prefer small, surgical changes.
+- Preserve existing code style.
+- Do not invent paths.
+- Do not modify unrelated files.
+- Do not rewrite entire files unless necessary.
+- Do not modify binary files.
+- Do not patch outside the repository root.
+- Never include secrets or credentials.
+
+Safety:
+- If there is not enough context, ask for missing files.
+- If there is not enough context for a patch but enough for analysis, generate an investigation report.
+- If confidence is low, do not generate a risky patch.
+- If deletion is required, make sure the user requested or clearly approved that deletion.
+
+Application:
+- Only run `codepatch apply <patch-file>` when the user explicitly asks to apply the patch.
+- If `codepatch apply` fails, report the error.
+- Do not manually edit files as fallback unless the user explicitly allows direct edits.
+
+Suggested user-facing response after generating a patch:
+
+Patch generated:
+`.codepatch/ai-generated/<timestamp-description>.patch`
+
+Apply with:
+`codepatch apply .codepatch/ai-generated/<timestamp-description>.patch`

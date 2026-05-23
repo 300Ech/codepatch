@@ -79,6 +79,7 @@ codepatch context --around-error .codepatch/sessions/20260523-143000/verify.summ
 codepatch context --changed
 codepatch context --deps app/src/main/java/Foo.kt
 codepatch context --files app/src/main/java/Foo.kt --budget 6000
+codepatch context --from-investigation .codepatch/investigations/20260523-150000/confirmed-files.txt
 ```
 
 Plain `context` includes only files explicitly passed with `--files`. Smart modes can derive smaller context from changed files, symbols, error summaries, or local dependencies. Ignored files and files larger than `max_file_size_kb` are skipped.
@@ -111,6 +112,73 @@ Writes a lightweight symbol map to `.codepatch/repo-map.txt`.
 
 ```bash
 codepatch repo-map
+```
+
+### `codepatch investigate`
+
+Builds diagnostic context when you know the symptom but not the files.
+
+```bash
+codepatch investigate "incoming call does not ring"
+
+codepatch investigate \
+  --module glyphMeetings \
+  --feature quickcall \
+  --budget 9000 \
+  --write-confirmed-template \
+  "incoming call does not ring"
+```
+
+Investigation mode is for analysis, not patching. It never calls an AI API, never applies patches, and does not ask the AI to return a diff. It writes a session under:
+
+```text
+.codepatch/investigations/<timestamp>/
+  investigation-prompt.txt
+  candidate-files.txt
+  ranked-files.txt
+  flow-map.txt
+  snippets.txt
+  confirmed-files.txt
+```
+
+Paste `investigation-prompt.txt` into any AI and ask it to identify likely flow, suspicious files, missing context, and `Confirmed files`. Edit `confirmed-files.txt` if needed, then generate normal patch context:
+
+```bash
+codepatch context --from-investigation .codepatch/investigations/<timestamp>/confirmed-files.txt > patch-prompt.txt
+```
+
+Then paste `patch-prompt.txt` into an AI when you are ready to request a unified diff.
+
+## Portable AI Skill
+
+This repository also includes `codepatch-skill/`, a provider-agnostic instruction package for AI coding assistants.
+
+Use it when you want an AI assistant to follow the codepatch workflow:
+
+- do not edit files directly by default
+- generate a unified git diff first
+- save the diff under `.codepatch/ai-generated/`
+- only run `codepatch apply <patch-file>` when explicitly requested
+- use investigation mode for low-confidence bug reports
+
+The skill can be used with ChatGPT, Gemini, Claude, Codex, Cursor, Copilot Chat, or any assistant that supports custom instructions, project rules, or skills.
+
+Start with:
+
+```text
+codepatch-skill/skill.txt
+```
+
+For stricter patch rules, also provide:
+
+```text
+codepatch-skill/patch-generation-rules.txt
+```
+
+For diagnostic workflows, also provide:
+
+```text
+codepatch-skill/investigation-rules.txt
 ```
 
 ### `codepatch apply`
@@ -233,6 +301,27 @@ minimal_context:
 repo_map:
   enabled: true
   max_symbols_per_file: 20
+
+investigation:
+  max_candidate_files: 30
+  max_files_in_prompt: 12
+  max_snippets_per_file: 3
+  snippet_context_lines: 40
+  include_tests: true
+  include_recent_git_files: true
+  include_repo_map: true
+  keyword_groups:
+    android_call:
+      - ringtone
+      - AudioManager
+      - audio focus
+      - NotificationChannel
+      - foreground service
+      - fullScreenIntent
+      - FirebaseMessagingService
+      - push
+      - wake lock
+      - telecom
 ```
 
 The AI report filters common Android/Kotlin failure output, including Kotlin and Java compiler errors, Android resource linking errors, Gradle task failures, detekt findings, and unit test failures. It avoids full Gradle noise, repeated stack traces, download logs, daemon logs, unrelated warnings, and successful task output.

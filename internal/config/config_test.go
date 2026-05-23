@@ -42,6 +42,18 @@ func TestLoadUsesDefaultsWhenConfigMissing(t *testing.T) {
 	if !cfg.RepoMap.Enabled || cfg.RepoMap.MaxSymbolsPerFile != 20 {
 		t.Fatalf("unexpected repo map defaults: %#v", cfg.RepoMap)
 	}
+	if cfg.Investigation.MaxCandidateFiles != def.Investigation.MaxCandidateFiles {
+		t.Fatalf("Investigation.MaxCandidateFiles = %d, want %d", cfg.Investigation.MaxCandidateFiles, def.Investigation.MaxCandidateFiles)
+	}
+	if cfg.Investigation.MaxFilesInPrompt != def.Investigation.MaxFilesInPrompt {
+		t.Fatalf("Investigation.MaxFilesInPrompt = %d, want %d", cfg.Investigation.MaxFilesInPrompt, def.Investigation.MaxFilesInPrompt)
+	}
+	if cfg.Investigation.MaxSnippetsPerFile != def.Investigation.MaxSnippetsPerFile {
+		t.Fatalf("Investigation.MaxSnippetsPerFile = %d, want %d", cfg.Investigation.MaxSnippetsPerFile, def.Investigation.MaxSnippetsPerFile)
+	}
+	if len(cfg.Investigation.KeywordGroups["android_call"]) == 0 {
+		t.Fatal("expected default android_call investigation keywords")
+	}
 	if len(cfg.Ignore) != len(def.Ignore) {
 		t.Fatalf("Ignore length = %d, want %d", len(cfg.Ignore), len(def.Ignore))
 	}
