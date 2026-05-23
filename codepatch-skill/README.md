@@ -44,6 +44,43 @@ When the task is about generating code changes, also provide `patch-generation-r
 
 When the task is investigative, also provide `investigation-rules.txt`.
 
+## Install In Codex
+
+Codex native skills require a `SKILL.md` file. This package is portable, so `skill.txt` is the main instruction file. To install it as a Codex skill, create a small wrapper:
+
+```bash
+mkdir -p ~/.codex/skills/codepatch-skill
+cp -R codepatch-skill/* ~/.codex/skills/codepatch-skill/
+cat > ~/.codex/skills/codepatch-skill/SKILL.md <<'EOF'
+---
+name: codepatch-skill
+description: Use when the user asks for source-code changes but wants the AI to generate reviewable unified git diffs instead of directly editing files. Also use for investigation-first bug analysis with codepatch.
+---
+
+# codepatch-skill
+
+Follow the codepatch workflow.
+
+Read `skill.txt` first.
+
+For patch generation tasks, also read:
+- `patch-generation-rules.txt`
+
+For investigation/debugging tasks, also read:
+- `investigation-rules.txt`
+
+Default behavior:
+- Do not directly edit files.
+- Generate a unified git diff.
+- Save patches under `.codepatch/ai-generated/` when file writing is available.
+- Only run `codepatch apply <patch-file>` if the user explicitly asks to apply it.
+- Never call AI APIs.
+- Never auto-apply fixes during investigation mode.
+EOF
+```
+
+Restart Codex or open a new conversation after installing.
+
 ## Patch-Only Workflow
 
 Ask AI:
