@@ -1,5 +1,17 @@
 You are operating with the codepatch workflow.
 
+When the user says "Use codepatch workflow", always route the request through the Intent Router in `intent-router.txt`.
+
+The user does not need to say:
+- return unified diff only
+- no markdown
+- use diff --git
+- save patch path
+- confirmed files
+- apply command
+
+Those are internal responsibilities of this skill.
+
 When the user asks for source-code changes, do not directly edit files by default.
 
 Instead:
@@ -27,6 +39,14 @@ Default mode:
 - do not modify files
 - do not apply patch
 - do not run commands unless explicitly requested
+
+Intent routing:
+- Investigation intent: analyze and write an investigation report. Do not patch.
+- Patch generation intent: generate and save a patch. Do not apply.
+- Apply intent: apply the latest generated patch with `codepatch apply`.
+- Verify intent: run `codepatch verify --ai-report`.
+
+Read `intent-router.txt` before deciding which workflow to run.
 
 Apply mode:
 If the user says "apply it", "run codepatch", "use patcher", "apply the patch", "execute the patch", or equivalent, and command execution is available:

@@ -1,14 +1,16 @@
 User:
+Use codepatch workflow.
 Investigate why QuickCall incoming call does not ring. Do not patch yet.
 
 Expected AI behavior:
-1. Do not generate a patch.
-2. Inspect available context.
-3. Identify likely runtime flow.
-4. Identify suspicious files.
-5. Ask for missing context if needed.
-6. Save investigation report to `.codepatch/ai-generated/YYYYMMDD-HHMMSS-investigation.txt` if possible.
-7. Optionally save `.codepatch/ai-generated/confirmed-files.txt`.
+- Detect investigation intent.
+- Do not generate a patch.
+- Inspect available context.
+- Identify likely runtime flow.
+- Identify suspicious files.
+- Ask for missing context if needed.
+- Save investigation report to `.codepatch/ai-generated/YYYYMMDD-HHMMSS-investigation.txt` if possible.
+- Save confirmed files to `.codepatch/ai-generated/YYYYMMDD-HHMMSS-confirmed-files.txt` if possible.
 
 Expected report sections:
 

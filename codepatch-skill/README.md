@@ -26,11 +26,15 @@ This is not an autonomous coding agent. It does not loop, retry, commit, reset, 
 codepatch-skill/
   README.md
   skill.txt
+  intent-router.txt
   patch-generation-rules.txt
   investigation-rules.txt
   examples/
     simple-change-request.txt
     investigation-request.txt
+    patch-request.txt
+    apply-request.txt
+    verify-request.txt
     generated.patch
   scripts/
     apply-patch.sh
@@ -39,6 +43,8 @@ codepatch-skill/
 ## How To Use With Any AI
 
 Paste `skill.txt` into the assistant's custom instructions, project rules, system prompt, or skill definition.
+
+When the user says "Use codepatch workflow", the assistant should route the request through `intent-router.txt`.
 
 When the task is about generating code changes, also provide `patch-generation-rules.txt`.
 
@@ -63,6 +69,9 @@ Follow the codepatch workflow.
 
 Read `skill.txt` first.
 
+When the user says "Use codepatch workflow", read:
+- `intent-router.txt`
+
 For patch generation tasks, also read:
 - `patch-generation-rules.txt`
 
@@ -80,6 +89,160 @@ EOF
 ```
 
 Restart Codex or open a new conversation after installing.
+
+Important: the user should not need to write these details:
+
+- return unified diff only
+- no markdown
+- use diff --git
+- confirmed files
+- save patch path
+- apply command
+
+Those are internal skill responsibilities.
+
+## Intent Router
+
+The user should not need to write long patch-format instructions. They can speak normally:
+
+- "Investigate why QuickCall incoming call screen does not appear while app is backgrounded."
+- "Fix it."
+- "Generate the patch."
+- "Apply it."
+- "Verify it."
+
+The skill maps those requests to the correct workflow.
+
+### Investigation Intent
+
+Triggered by phrases like:
+
+- investigate
+- analyze
+- debug
+- find why
+- why does
+- not working
+- does not appear
+- does not ring
+- failing
+- broken
+
+Behavior:
+
+- no patch
+- no apply
+- produce investigation report
+- identify suspicious files
+- identify missing context
+- save confirmed files
+
+Output files:
+
+```text
+.codepatch/ai-generated/<timestamp>-investigation.txt
+.codepatch/ai-generated/<timestamp>-confirmed-files.txt
+```
+
+### Patch Generation Intent
+
+Triggered by phrases like:
+
+- fix it
+- generate patch
+- create patch
+- patch this
+- implement fix
+
+Behavior:
+
+- use latest confirmed files if available
+- generate only a valid unified git diff
+- save patch
+- do not apply yet
+
+Output file:
+
+```text
+.codepatch/ai-generated/<timestamp>-fix.patch
+```
+
+### Apply Intent
+
+Triggered by phrases like:
+
+- apply it
+- apply patch
+- run codepatch
+- use patcher
+- execute patch
+
+Behavior:
+
+- apply latest generated patch with `codepatch apply <patch-file>`
+- if no patch exists, ask user to generate one first
+- never manually edit files as fallback
+
+### Verify Intent
+
+Triggered by phrases like:
+
+- verify
+- run checks
+- run build
+- run tests
+- validate
+
+Behavior:
+
+```bash
+codepatch verify --ai-report
+```
+
+If verification fails, point to the generated ai-report.
+
+## Simple User Examples
+
+Example 1:
+
+```text
+User:
+Use codepatch workflow.
+Investigate why QuickCall incoming call screen does not appear while app is backgrounded.
+```
+
+Expected skill behavior:
+
+- investigation mode
+- no patch
+- report + confirmed files
+
+Example 2:
+
+```text
+User:
+Use codepatch workflow.
+Fix it.
+```
+
+Expected skill behavior:
+
+- patch mode
+- uses latest confirmed files
+- saves patch
+- does not apply yet
+
+Example 3:
+
+```text
+User:
+Use codepatch workflow.
+Apply it.
+```
+
+Expected skill behavior:
+
+- applies latest patch with codepatch
 
 ## Patch-Only Workflow
 

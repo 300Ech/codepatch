@@ -1,0 +1,11 @@
+User:
+Use codepatch workflow.
+Verify it.
+
+Expected skill behavior:
+- Detect verify intent.
+- Run:
+  codepatch verify --ai-report
+- If verification succeeds, report success.
+- If verification fails, point to the generated ai-report.
+- Do not automatically generate or apply fixes.

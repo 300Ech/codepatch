@@ -200,6 +200,9 @@ Follow the codepatch workflow.
 
 Read `skill.txt` first.
 
+When the user says "Use codepatch workflow", read:
+- `intent-router.txt`
+
 For patch generation tasks, also read:
 - `patch-generation-rules.txt`
 

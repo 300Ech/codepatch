@@ -1,0 +1,19 @@
+User:
+Use codepatch workflow.
+Fix it.
+
+Expected skill behavior:
+- Detect patch generation intent.
+- Use confirmed files from the latest investigation if available.
+- Inspect relevant confirmed files/context.
+- Generate ONLY a valid unified git diff.
+- Save patch to `.codepatch/ai-generated/YYYYMMDD-HHMMSS-fix.patch`.
+- Do not apply yet.
+
+Expected user-facing response:
+
+Patch generated:
+.codepatch/ai-generated/YYYYMMDD-HHMMSS-fix.patch
+
+Apply with:
+codepatch apply .codepatch/ai-generated/YYYYMMDD-HHMMSS-fix.patch

@@ -1,0 +1,12 @@
+User:
+Use codepatch workflow.
+Apply it.
+
+Expected skill behavior:
+- Detect apply intent.
+- Find the latest `.codepatch/ai-generated/*.patch`.
+- Run:
+  codepatch apply <patch-file>
+- Report success or failure.
+- If no patch exists, ask the user to generate one first.
+- Never manually edit files as fallback.
