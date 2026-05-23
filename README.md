@@ -1,0 +1,236 @@
+# codepatch
+
+`codepatch` is a macOS CLI for safely applying AI-generated unified git diffs to a source repository.
+
+It does not call an AI provider. You can use ChatGPT, Gemini, Claude, Copilot, or any other tool to generate the diff. `codepatch` only helps you generate context, validate the returned patch, apply it safely, show the final diff, and run optional verification commands.
+
+## Install
+
+```bash
+go install github.com/everts/codepatch/cmd/codepatch@latest
+```
+
+For local development:
+
+```bash
+go build ./cmd/codepatch
+```
+
+## Workflow
+
+```bash
+codepatch init
+codepatch context --files app/src/main/java/Foo.kt > prompt.txt
+# paste prompt.txt into any AI
+# save the AI response as changes.patch
+codepatch apply changes.patch
+codepatch verify
+```
+
+Review `git diff` before committing. The AI generates the diff; `codepatch` validates and applies it.
+
+## Commands
+
+### `codepatch init`
+
+Creates a default `.codepatch.yml` in the repository root.
+
+### `codepatch context`
+
+Generates a copy-friendly context block for an AI.
+
+```bash
+codepatch context --files app/src/main/java/Foo.kt app/src/main/java/Bar.kt
+codepatch context --files app/src/main/java/Foo.kt --minimal
+codepatch context --symbol FooViewModel
+codepatch context --around-error .codepatch/sessions/20260523-143000/verify.summary.txt
+codepatch context --changed
+codepatch context --deps app/src/main/java/Foo.kt
+codepatch context --files app/src/main/java/Foo.kt --budget 6000
+```
+
+Plain `context` includes only files explicitly passed with `--files`. Smart modes can derive smaller context from changed files, symbols, error summaries, or local dependencies. Ignored files and files larger than `max_file_size_kb` are skipped.
+
+Phase 3 adds smart context compression. It uses lightweight Kotlin/Java/XML heuristics, not a full AST engine. Reliability wins over token savings: when confidence is low, include more context.
+
+Useful flags:
+
+- `--minimal`: strip imports and collapse unrelated code.
+- `--symbol FooViewModel`: include a matching symbol summary and snippet.
+- `--around-error file`: parse file/line errors and include nearby code windows.
+- `--changed`: include files changed in the current git diff.
+- `--deps Foo.kt`: include the file plus nearby local dependencies.
+- `--budget 6000`: cap output with approximate token counting.
+- `--strip-imports`: omit package/import lines with an `// imports omitted` marker.
+- `--compression light|medium|aggressive`: compact prompt instructions.
+
+### `codepatch compress-prompt`
+
+Compresses verbose task wording into compact, AI-ready instructions without calling an AI API.
+
+```bash
+codepatch compress-prompt prompt.txt --compression medium
+cat prompt.txt | codepatch compress-prompt --compression aggressive
+```
+
+### `codepatch repo-map`
+
+Writes a lightweight symbol map to `.codepatch/repo-map.txt`.
+
+```bash
+codepatch repo-map
+```
+
+### `codepatch apply`
+
+Validates and applies a patch.
+
+```bash
+codepatch apply changes.patch
+codepatch apply --from-clipboard
+```
+
+By default, `apply` refuses to run if the working tree has uncommitted changes. Use `--allow-dirty` to override.
+
+Safety behavior:
+
+- verifies the current directory is inside a git repository
+- saves the incoming patch under `.codepatch/patches/`
+- rejects markdown fences, prose outside the diff, absolute paths, `../`, binary patches, and patches over the configured size
+- runs `git apply --check` before modifying files
+- creates a safety branch named `codepatch/apply-YYYYMMDD-HHMMSS` unless `--no-branch` is used
+- applies with `git apply --3way`
+- prints changed files and diff stats
+
+Use `--show-diff` to print the full diff after applying.
+
+### `codepatch verify`
+
+Runs verification commands from `.codepatch.yml`.
+
+```bash
+codepatch verify
+codepatch verify --ai-report
+codepatch verify --ai-report --always-report
+```
+
+Use `--ai-report` after applying a patch when verification fails. It writes a compact fix prompt under `.codepatch/sessions/<timestamp>/ai-report.txt`, plus the raw log, summarized errors, changed files, original patch when available, and current applied diff. No AI API is called.
+
+If verification succeeds, `--ai-report` does not generate a report unless `--always-report` is also passed.
+
+Session layout:
+
+```text
+.codepatch/
+  sessions/
+    <timestamp>/
+      original.patch
+      applied.diff
+      files-changed.txt
+      verify.raw.log
+      verify.summary.txt
+      ai-report.txt
+```
+
+The Phase 2 loop stays manual:
+
+```text
+local verify
+local log cleanup
+local AI report
+manual AI fix patch
+local apply
+```
+
+`codepatch` never auto-applies fixes, never calls an AI provider, and never resets the repo.
+
+### `codepatch report`
+
+Regenerates `ai-report.txt` from the latest `.codepatch/sessions/<timestamp>/` directory.
+
+```bash
+codepatch report
+```
+
+### `codepatch fix-context`
+
+Generates a smaller copy-friendly context block for fixing a failed patch. It uses the latest session's current diff, verification summary, and only affected files.
+
+```bash
+codepatch fix-context > fix-prompt.txt
+```
+
+## Configuration
+
+Example `.codepatch.yml`:
+
+```yaml
+verify:
+  - ./gradlew detekt
+  - ./gradlew test
+  - ./gradlew assembleDebug
+
+ignore:
+  - build/
+  - .gradle/
+  - .idea/
+  - node_modules/
+  - .git/
+
+max_file_size_kb: 200
+max_files: 30
+max_patch_size_kb: 512
+context_budget_tokens: 6000
+max_lines_around_error: 60
+
+ai_report:
+  max_log_lines: 120
+  max_diff_lines: 400
+  include_full_diff: true
+  include_changed_files: true
+  include_raw_log_path: true
+
+compression:
+  mode: medium
+
+minimal_context:
+  strip_imports: true
+  collapse_unchanged_code: true
+  include_repo_map: true
+
+repo_map:
+  enabled: true
+  max_symbols_per_file: 20
+```
+
+The AI report filters common Android/Kotlin failure output, including Kotlin and Java compiler errors, Android resource linking errors, Gradle task failures, detekt findings, and unit test failures. It avoids full Gradle noise, repeated stack traces, download logs, daemon logs, unrelated warnings, and successful task output.
+
+## AI Patch Prompt
+
+Use this with any AI after generating context with `codepatch context`:
+
+```text
+You are a source-code patch generator.
+
+Your job is to modify the provided files by returning ONLY a valid unified git diff.
+
+Rules:
+- Return ONLY the diff.
+- No markdown.
+- No explanations.
+- No code fences.
+- Use `diff --git a/path b/path` format.
+- Only modify files included in the provided context.
+- Do not invent paths.
+- Do not modify files outside the provided context unless explicitly requested.
+- Preserve the existing code style.
+- Include enough context in each hunk.
+- Prefer small, surgical changes.
+- If the request cannot be completed safely with the provided context, return an empty diff.
+
+User request:
+<WRITE THE REQUEST HERE>
+
+Files:
+<PASTE CODEPATCH CONTEXT HERE>
+```

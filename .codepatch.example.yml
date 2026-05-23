@@ -1,0 +1,36 @@
+verify:
+  - ./gradlew detekt
+  - ./gradlew test
+  - ./gradlew assembleDebug
+
+ignore:
+  - build/
+  - .gradle/
+  - .idea/
+  - node_modules/
+  - .git/
+
+max_file_size_kb: 200
+max_files: 30
+max_patch_size_kb: 512
+context_budget_tokens: 6000
+max_lines_around_error: 60
+
+ai_report:
+  max_log_lines: 120
+  max_diff_lines: 400
+  include_full_diff: true
+  include_changed_files: true
+  include_raw_log_path: true
+
+compression:
+  mode: medium
+
+minimal_context:
+  strip_imports: true
+  collapse_unchanged_code: true
+  include_repo_map: true
+
+repo_map:
+  enabled: true
+  max_symbols_per_file: 20
