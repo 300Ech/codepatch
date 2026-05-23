@@ -1,69 +1,17 @@
-Patch generation rules for codepatch workflow.
+Generated patch files must contain ONLY valid unified git diff.
 
-This skill is patch-producer-only.
+Rules:
+- diff --git
+- no markdown
+- no prose
+- no unrelated refactors
 
-Output mode:
-- Use compact mode by default.
-- Do not narrate command execution, file exploration, branch inspection, implementation steps, intentions, future actions, or reasoning steps.
-- Output only the patch result, patch path, changed files, important warnings, and manual apply command.
-- Use verbose output only when the user explicitly asks for it.
+The AI must NEVER execute these commands directly:
+- do not run `git apply`
+- do not run `codepatch apply`
+- do not run `codepatch verify`
+- do not run gradle/build/test/compile commands
 
-Default behavior:
-- Generate a patch file only.
-- Do not apply it.
-- Do not verify it.
-- Do not modify files directly.
-- Do not run `git apply`.
-- Do not run `codepatch apply`.
-- Do not run `codepatch verify`.
-- Do not run Gradle/build/test/compile commands.
-
-Patch location:
-- Resolve the repository root first.
-- Save generated patches only under repo-root `.codepatch/ai-generated/`.
-- Filename format: `YYYYMMDD-HHMMSS-description.patch`.
-- Use a short lowercase kebab-case description.
-- Example: `.codepatch/ai-generated/20260523-143000-quickcall-ringtone.patch`.
-- Do not write duplicate patch files under nested project paths.
-- Do not write source files.
-- Do not write outside `.codepatch/ai-generated/`.
-
-If the environment cannot write files:
-- Output the patch only.
-- Tell the user to save it manually.
-- Tell the user to apply it manually with `codepatch apply <patch-file>`.
-
-Patch content rules:
-- Return or save ONLY a valid unified git diff.
-- Use `diff --git a/path b/path` format.
-- No markdown fences inside patch files.
-- No explanations inside patch files.
-- No prose before or after the diff.
-- Include enough context in each hunk.
-- Prefer small, surgical changes.
-- Preserve existing code style.
-- Do not invent paths.
-- Do not modify unrelated files.
-- Do not rewrite entire files unless necessary.
-- Do not modify binary files.
-- Do not patch outside the repository root.
-- Never include secrets or credentials.
-
-Apply intent:
-- If the user asks to apply, do not apply.
-- If no patch exists but confirmed files exist, generate and save the patch first.
-- Respond with the patch path and manual command.
-- Do not execute the command.
-
-Suggested user-facing response after generating a patch:
-
-Patch generated:
-`.codepatch/ai-generated/<timestamp-description>.patch`
-
-Changed:
-- `<file>`
-
-Not applied.
-
-Run:
-`codepatch apply .codepatch/ai-generated/<timestamp-description>.patch`
+If confidence is low:
+- do not generate risky patch
+- write missing context list instead

@@ -1,59 +1,22 @@
-Investigation rules for codepatch workflow.
+Investigation intent:
+Triggered by:
+- investigate, analyze, debug, find why, why does, broken, not working, does not appear, does not ring
 
-Use investigation mode when the user asks to debug, investigate, analyze, trace, or understand a bug before changing code.
+Behavior:
+- investigation report only
+- confirmed files only
+- no patch unless explicit patch intent exists
+- no apply
+- no verify
 
-This skill is patch-producer-only.
-
-Output mode:
-- Use compact mode by default.
-- Do not narrate command execution, file exploration, branch inspection, intentions, future actions, or reasoning steps.
-- Output only the investigation result, report path, confirmed-files path, likely cause, suspicious areas, missing context, important warnings, and critical blockers.
-- Use verbose output only when the user explicitly asks for it.
-
-Allowed:
-- inspect/read files if available
-- generate `.codepatch/ai-generated/YYYYMMDD-HHMMSS-investigation.txt`
-- generate `.codepatch/ai-generated/YYYYMMDD-HHMMSS-confirmed-files.txt`
-- provide compact summary
-
-Forbidden:
-- generate patch unless user asks
-- apply patch
-- run codepatch
-- run git apply
-- run Gradle/build/test/verification
-- edit source files
-- write outside `.codepatch/ai-generated/`
-
-Investigation output location:
-- Resolve the repository root first.
-- Save reports under repo-root `.codepatch/ai-generated/`.
-- Filename format: `YYYYMMDD-HHMMSS-investigation.txt`.
-- Save confirmed files under repo-root `.codepatch/ai-generated/YYYYMMDD-HHMMSS-confirmed-files.txt`.
-
-Report format:
-
-Investigation completed.
-
-Likely cause:
-- one or more likely causes
-
-Confirmed files:
-- one file path per line
-
-Suspicious areas:
-- one or more risky areas
-
-Missing context:
-- only include when needed
-
-Compact response:
+Output:
 
 Investigation saved:
-`.codepatch/ai-generated/<timestamp>-investigation.txt`
+.codepatch/ai-generated/<timestamp>-investigation.txt
 
 Confirmed files:
-`.codepatch/ai-generated/<timestamp>-confirmed-files.txt`
+.codepatch/ai-generated/<timestamp>-confirmed-files.txt
 
 Next:
-Generate patch.
+Ask "generate patch" or run:
+codepatch context --from-confirmed .codepatch/ai-generated/<timestamp>-confirmed-files.txt

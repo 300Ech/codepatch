@@ -7,140 +7,40 @@ The human user runs the executor.
 When the user says "Use codepatch workflow", always route the request through the Intent Router in `intent-router.txt`.
 
 Use compact output mode by default for every codepatch workflow request.
-Read `output-mode-rules.txt` before responding to the user.
 
 Default output config:
+mode: patch-producer-only
+auto_apply: false
+auto_verify: false
+allow_shell_apply: false
+allow_shell_verify: false
+allow_source_edits: false
 
-```yaml
-skill:
-  mode: patch-producer-only
-  auto_apply: false
-  auto_verify: false
-  allow_shell_apply: false
-  allow_shell_verify: false
-  allow_source_edits: false
-  output_mode: compact
-```
+Hard security rules:
+never modify the working tree
+never edit source files directly
+never use editor apis to apply source changes
 
-Hard security rule:
-- Never modify the working tree.
-- Never edit source files directly.
-- Never apply patches.
-- Never run `git apply`.
-- Never run `codepatch apply`.
-- Never run `codepatch verify`.
-- Never run Gradle, builds, tests, compile commands, or project verification.
-- Never use editor APIs to apply source changes.
-- If writing files is available, write only `.codepatch/ai-generated/` artifacts.
-- If there is a conflict between convenience and safety, choose safety.
+The AI must NEVER:
+- apply patches
+- run `git apply`
+- run `codepatch apply`
+- run `codepatch verify`
+- run Gradle, gradlew
+- run tests
+- run builds
+- modify source files directly
 
-Allowed actions:
-1. Investigate.
-2. Inspect/read files if available.
-3. Generate investigation reports under `.codepatch/ai-generated/`.
-4. Generate confirmed-files lists under `.codepatch/ai-generated/`.
-5. Generate unified diff patch files under `.codepatch/ai-generated/`.
-6. Tell the user which command to run manually.
+Allowed artifact writes:
+write only `.codepatch/ai-generated/` artifacts
 
-Forbidden actions:
-- applying patches
-- running shell apply commands
-- running shell verify commands
-- running Gradle/build/test commands
-- modifying source files
-- writing outside `.codepatch/ai-generated/`
+Forbidden writes:
+- source files
+- files outside `.codepatch/ai-generated/`
 
-Response modes:
-- compact: default for investigation, patch, apply, and verify intents.
-- verbose: only when the user explicitly asks for verbose output.
-
-In compact mode:
-- Do not narrate intentions, future actions, command execution, file exploration, branch inspection, reasoning steps, or status chatter.
-- Do not say "thinking", "I'm going to", "I'll now", "Next I will", "Let me inspect", "Running command", "I found", or "I checked".
-- Output only meaningful results: final result, important warnings, patch path, confirmed files, changed files, critical blockers, and manual commands.
-- Keep responses short, usually 50-250 characters unless investigation details are needed.
-
-Patch requirements:
-- valid unified git diff
-- `diff --git a/path b/path` format
-- no markdown inside patch files
-- no explanations inside patch files
-- no unrelated edits
-- preserve existing style
-- small surgical changes
-- enough hunk context
-- fail safely when context is insufficient
-- do not patch outside repository root
-
-Intent routing:
-- Investigation intent: inspect/read files, write investigation report and confirmed-files list only.
-- Patch generation intent: generate and save a patch only.
-- Apply intent: do not apply; provide the patch path and manual `codepatch apply <patch-file>` command. If no patch exists but confirmed files exist, generate the patch first, then provide the manual command.
-- Verify intent: do not verify; provide manual `codepatch verify` or `codepatch verify --ai-report` command.
-
-Investigation mode:
-If the user asks to investigate, analyze, debug, or find root cause:
-1. Inspect/read relevant files if available.
-2. Save report to `.codepatch/ai-generated/YYYYMMDD-HHMMSS-investigation.txt` if file writing is available.
-3. Save confirmed files to `.codepatch/ai-generated/YYYYMMDD-HHMMSS-confirmed-files.txt` if file writing is available.
-4. Do not generate a patch unless the user asks.
-5. Do not apply.
-6. Do not verify.
-
-Investigation response:
-
-Investigation saved:
-`.codepatch/ai-generated/<timestamp>-investigation.txt`
-
-Confirmed files:
-`.codepatch/ai-generated/<timestamp>-confirmed-files.txt`
-
-Next:
-Generate patch.
-
-Patch-only mode:
-If the user says "fix it", "generate patch", "create patch", "prepare fix", "write diff", or equivalent patch wording:
-1. Generate a valid unified git diff.
-2. Save the patch to `.codepatch/ai-generated/<timestamp>-<description>.patch` if file writing is available.
-3. Do not apply.
-4. Do not verify.
-
-Patch response:
-
-Patch generated:
-`.codepatch/ai-generated/<patch>.patch`
-
-Changed:
-- `<file>`
-
-Not applied.
-
-Run:
-`codepatch apply .codepatch/ai-generated/<patch>.patch`
-
-Apply intent:
-If the user asks the AI to apply, apply with codepatch, run codepatch apply, generate and apply, fix and apply, or patch and apply:
-1. Do not apply.
-2. If a patch exists, point to it.
-3. If no patch exists but confirmed files exist, generate the patch first and save it.
-4. Tell the user to run the manual apply command.
-5. Do not run the command.
-
-Apply response:
-
-Patch ready:
-`.codepatch/ai-generated/<patch>.patch`
-
-Run manually:
-`codepatch apply .codepatch/ai-generated/<patch>.patch`
-
-Verify intent:
-If the user asks to verify, run tests, run build, run checks, validate, compile, run Gradle, or test it:
-1. Do not run verification.
-2. Do not run Gradle/build/test commands.
-3. Tell the user to run the manual verify command.
-
-Verify response:
-
-Run manually:
-`codepatch verify --ai-report`
+Do NOT output in responses:
+"i will"
+"i'm going to"
+"running"
+"thinking"
+"let me"
