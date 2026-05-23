@@ -31,13 +31,32 @@ go build ./cmd/codepatch
 
 ## Workflow
 
+Run `codepatch` from the root of the repository you want to patch, not from the `codepatch` source directory.
+
+Initialize each project once:
+
 ```bash
 codepatch init
+```
+
+That creates `.codepatch.yml` in the current repository. Commit or edit that file like any other project config.
+
+For each AI patch workflow:
+
+```bash
 codepatch context --files app/src/main/java/Foo.kt > prompt.txt
 # paste prompt.txt into any AI
 # save the AI response as changes.patch
 codepatch apply changes.patch
 codepatch verify
+```
+
+Example:
+
+```bash
+cd ~/Projects/my-android-app
+codepatch init
+codepatch context --files app/src/main/java/Foo.kt > prompt.txt
 ```
 
 Review `git diff` before committing. The AI generates the diff; `codepatch` validates and applies it.
