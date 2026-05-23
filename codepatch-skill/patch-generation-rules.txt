@@ -43,6 +43,7 @@ Safety:
 
 Application:
 - Only run `codepatch apply <patch-file>` when the user explicitly asks to apply the patch.
+- Generating a patch is not permission to apply it.
 - If apply was requested and no patch exists, generate one from latest confirmed files first, then run `codepatch apply <patch-file>`.
 - If `codepatch apply` fails, report the error.
 - Do not manually edit files as fallback unless the user explicitly allows direct edits.

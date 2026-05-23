@@ -12,6 +12,9 @@ The user does not need to say:
 
 Those are internal responsibilities of this skill.
 
+Never run `codepatch apply` unless the user explicitly asks to apply.
+Generating a patch is not permission to apply it.
+
 When the user asks for source-code changes, do not directly edit files by default.
 
 Instead:
@@ -49,7 +52,7 @@ Intent routing:
 Read `intent-router.txt` before deciding which workflow to run.
 
 Apply mode:
-If the user says "apply it", "run codepatch", "use patcher", "apply the patch", "execute the patch", or equivalent, and command execution is available:
+If the user says "apply it", "apply the patch", "apply with codepatch", "run codepatch apply", "generate and apply", "fix and apply", "patch and apply", or equivalent explicit apply wording, and command execution is available:
 1. Resolve the repository root.
 2. If a latest patch exists under `.codepatch/ai-generated/`, apply it.
 3. If no patch exists but latest confirmed files exist, inspect those files, generate a patch, save it under `.codepatch/ai-generated/`, then apply it.
@@ -58,6 +61,14 @@ If the user says "apply it", "run codepatch", "use patcher", "apply the patch", 
 6. Report success or failure.
 7. If applying fails, show the error.
 8. Do not manually edit files as fallback unless the user explicitly allows direct edits.
+
+Patch-only mode:
+If the user says "fix it", "generate fix", "create patch", "implement fix", or "prepare patch" without explicit apply wording:
+1. Generate the patch.
+2. Save the patch.
+3. Do not run `codepatch apply`.
+4. Say:
+   `Patch generated. Apply with: codepatch apply <patch-file>`
 
 Investigation mode:
 If the task is investigative, do not jump directly to a patch.

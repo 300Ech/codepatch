@@ -12,6 +12,8 @@ Always use this router when the user says:
 Default codepatch rules:
 - Do not directly edit files by default.
 - Prefer patch generation.
+- Never run `codepatch apply` unless the user explicitly asks to apply.
+- Generating a patch is not permission to apply it.
 - Patch files must be valid unified git diffs.
 - No markdown inside patch files.
 - No explanations inside patch files.
@@ -52,6 +54,16 @@ Behavior:
    `.codepatch/ai-generated/<timestamp>-confirmed-files.txt`
 9. Do not apply anything.
 
+Allowed actions:
+- inspect files
+- generate investigation report
+- generate confirmed files
+
+Forbidden actions:
+- generate source patch unless user explicitly asks
+- run codepatch apply
+- modify source files
+
 Report format:
 
 Investigation:
@@ -74,6 +86,12 @@ Trigger phrases:
 - fix it
 - generate patch
 - create patch
+- create fix
+- generate fix
+- prepare fix
+- prepare patch
+- write patch
+- generate diff
 - patch this
 - implement fix
 
@@ -84,6 +102,14 @@ Behavior:
 4. Save patch to:
    `.codepatch/ai-generated/<timestamp>-fix.patch`
 5. Do NOT apply unless user explicitly asked to apply.
+
+Allowed actions:
+- generate unified diff patch
+- save patch under `.codepatch/ai-generated/`
+
+Forbidden actions:
+- run codepatch apply
+- modify source files directly
 
 If no confirmed files or useful context are available:
 - Ask for missing context, or
@@ -99,15 +125,26 @@ Apply with:
 
 Intent 3: Apply intent
 
-Trigger phrases:
+Apply permission:
+apply_permission = true only when explicit apply wording is present.
+
+Apply is allowed ONLY when the user clearly says one of:
 - apply it
-- apply patch
+- apply the patch
 - apply with codepatch
-- generate the patch and apply
+- run codepatch apply
+- generate and apply
 - fix and apply
-- run codepatch
-- use patcher
-- execute patch
+- patch and apply
+
+Apply is NOT allowed for:
+- fix it
+- generate fix
+- create patch
+- implement fix
+- prepare patch
+- investigate
+- analyze
 
 Behavior:
 1. Find the latest generated patch under `.codepatch/ai-generated/`.
@@ -130,8 +167,38 @@ Apply intent resolution:
 - If neither patch nor investigation exists: ask for investigation or context.
 
 Important:
-- Produce the final desired state when the user says "apply it", "apply with codepatch", "generate the patch and apply", "fix and apply", or "use patcher".
+- Produce the final desired state only when the user says an explicit apply phrase.
+- "Fix it" should generate a patch only. It must NOT apply.
+- If the user says "fix it", generate the patch, save it, and say:
+  "Patch generated. Apply with: codepatch apply <patch-file>"
 - Do not answer "There is no applicable patch yet" unless there are no confirmed files and no usable context.
+
+Intent routing pseudo logic:
+
+if investigation_intent:
+    run investigation only
+    do not patch
+    do not apply
+
+else if patch_intent and apply_permission:
+    generate patch
+    run codepatch apply <patch>
+
+else if apply_intent:
+    if patch exists:
+        run codepatch apply <patch>
+    else if confirmed files exist:
+        generate patch
+        run codepatch apply <patch>
+    else:
+        ask for context/investigation
+
+else if patch_intent:
+    generate patch only
+    do not apply
+
+else:
+    ask clarification
 
 Intent 4: Verify intent
 
@@ -156,7 +223,8 @@ Ambiguous requests:
 - If the user says "Verify it", run verification only.
 
 Priority:
-1. Explicit apply intent wins only when a patch exists or is generated in the same request.
-2. Explicit verify intent runs verification.
-3. Investigation intent wins over patch generation for low-confidence bug analysis.
-4. Patch generation intent generates a patch only when context is sufficient.
+1. Safety over convenience: no hidden apply.
+2. Explicit apply intent wins only when apply_permission is true and a patch exists or is generated in the same request.
+3. Explicit verify intent runs verification.
+4. Investigation intent wins over patch generation for low-confidence bug analysis.
+5. Patch generation intent generates a patch only when context is sufficient.

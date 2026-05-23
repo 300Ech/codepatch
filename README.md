@@ -39,7 +39,7 @@ Initialize each project once:
 codepatch init
 ```
 
-That creates `.codepatch.yml` in the current repository. Commit or edit that file like any other project config.
+That creates `.codepatch.yml` in the current repository and adds `.codepatch/` to `.gitignore` for runtime artifacts. Commit or edit `.codepatch.yml` like any other project config.
 
 For each AI patch workflow:
 
@@ -65,7 +65,14 @@ Review `git diff` before committing. The AI generates the diff; `codepatch` vali
 
 ### `codepatch init`
 
-Creates a default `.codepatch.yml` in the repository root.
+Creates a default `.codepatch.yml` in the repository root and creates or updates `.gitignore` with:
+
+```text
+.codepatch/
+!.codepatch.yml
+```
+
+Use `--no-gitignore` to leave `.gitignore` unchanged.
 
 ### `codepatch context`
 
@@ -363,6 +370,25 @@ Safety behavior:
 - prints changed files and diff stats
 
 Use `--show-diff` to print the full diff after applying.
+
+### `codepatch clean`
+
+Deletes local runtime artifacts under `.codepatch/` while keeping `.codepatch.yml`.
+
+```bash
+codepatch clean
+codepatch clean --yes
+```
+
+It removes:
+
+```text
+.codepatch/ai-generated/
+.codepatch/patches/
+.codepatch/metrics/
+.codepatch/sessions/
+.codepatch/investigations/
+```
 
 ### `codepatch verify`
 

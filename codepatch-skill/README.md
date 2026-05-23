@@ -152,6 +152,12 @@ Triggered by phrases like:
 - fix it
 - generate patch
 - create patch
+- create fix
+- generate fix
+- prepare fix
+- prepare patch
+- write patch
+- generate diff
 - patch this
 - implement fix
 
@@ -173,13 +179,12 @@ Output file:
 Triggered by phrases like:
 
 - apply it
-- apply patch
+- apply the patch
 - apply with codepatch
-- generate the patch and apply
+- run codepatch apply
+- generate and apply
 - fix and apply
-- run codepatch
-- use patcher
-- execute patch
+- patch and apply
 
 Behavior:
 
@@ -187,6 +192,18 @@ Behavior:
 - if no patch exists but confirmed files exist, generate a patch from those files, then apply it
 - if neither patch nor confirmed files exist, ask for investigation or context
 - never manually edit files as fallback
+
+Apply is allowed only for explicit apply wording:
+
+- apply it
+- apply the patch
+- apply with codepatch
+- run codepatch apply
+- generate and apply
+- fix and apply
+- patch and apply
+
+Apply is not allowed for patch-only or investigation wording like "fix it", "generate fix", "create patch", "implement fix", "prepare patch", "investigate", or "analyze".
 
 Bad old flow:
 
@@ -256,8 +273,22 @@ Expected skill behavior:
 - uses latest confirmed files
 - saves patch
 - does not apply yet
+- says `Patch generated. Apply with: codepatch apply <patch-file>`
 
 Example 3:
+
+```text
+User:
+Use codepatch workflow.
+Fix and apply.
+```
+
+Expected skill behavior:
+
+- patch generated
+- patch applied with codepatch
+
+Example 4:
 
 ```text
 User:
@@ -269,7 +300,7 @@ Expected skill behavior:
 
 - applies latest patch with codepatch, or generates one from latest confirmed files and applies it
 
-Example 4:
+Example 5:
 
 ```text
 User:

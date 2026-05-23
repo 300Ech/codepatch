@@ -1,6 +1,6 @@
 User:
 Use codepatch workflow.
-Apply it.
+Apply with codepatch.
 
 Expected skill behavior:
 - Detect apply intent.

@@ -152,3 +152,8 @@ func runGitOutput(t *testing.T, dir string, args ...string) string {
 	}
 	return string(out)
 }
+
+func runGitCheckIgnore(dir string, path string) (string, error) {
+	out, err := exec.Command("git", "-C", dir, "check-ignore", path).CombinedOutput()
+	return string(out), err
+}
