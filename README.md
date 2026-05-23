@@ -10,6 +10,19 @@ It does not call an AI provider. You can use ChatGPT, Gemini, Claude, Copilot, o
 go install github.com/300Ech/codepatch/cmd/codepatch@latest
 ```
 
+If `codepatch` is not found after installing, add Go's bin directory to your zsh `PATH`:
+
+```bash
+echo 'export PATH="$(go env GOPATH)/bin:$PATH"' >> ~/.zshrc
+source ~/.zshrc
+```
+
+Then verify the install:
+
+```bash
+codepatch --help
+```
+
 For local development:
 
 ```bash
