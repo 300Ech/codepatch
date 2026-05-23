@@ -22,6 +22,7 @@ type Config struct {
 	MinimalContext      MinimalContext `yaml:"minimal_context"`
 	RepoMap             RepoMap        `yaml:"repo_map"`
 	Investigation       Investigation  `yaml:"investigation"`
+	Metrics             Metrics        `yaml:"metrics"`
 }
 
 type AIReport struct {
@@ -56,6 +57,13 @@ type Investigation struct {
 	IncludeRecentGitFiles bool                `yaml:"include_recent_git_files"`
 	IncludeRepoMap        bool                `yaml:"include_repo_map"`
 	KeywordGroups         map[string][]string `yaml:"keyword_groups"`
+}
+
+type Metrics struct {
+	Enabled         bool    `yaml:"enabled"`
+	PrintSummary    bool    `yaml:"print_summary"`
+	TokenCharsRatio float64 `yaml:"token_chars_ratio"`
+	HistoryEnabled  bool    `yaml:"history_enabled"`
 }
 
 func Default() Config {
@@ -106,6 +114,12 @@ func Default() Config {
 					"telecom",
 				},
 			},
+		},
+		Metrics: Metrics{
+			Enabled:         true,
+			PrintSummary:    true,
+			TokenCharsRatio: 4,
+			HistoryEnabled:  true,
 		},
 	}
 }
@@ -174,6 +188,9 @@ func applyDefaults(cfg *Config) {
 	}
 	if cfg.Investigation.KeywordGroups == nil {
 		cfg.Investigation.KeywordGroups = Default().Investigation.KeywordGroups
+	}
+	if cfg.Metrics.TokenCharsRatio <= 0 {
+		cfg.Metrics.TokenCharsRatio = Default().Metrics.TokenCharsRatio
 	}
 }
 

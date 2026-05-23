@@ -11,6 +11,7 @@ import (
 	"github.com/300Ech/codepatch/internal/config"
 	contextpkg "github.com/300Ech/codepatch/internal/context"
 	gitpkg "github.com/300Ech/codepatch/internal/git"
+	"github.com/300Ech/codepatch/internal/metrics"
 	"github.com/300Ech/codepatch/internal/patch"
 	"github.com/300Ech/codepatch/internal/report"
 	"github.com/300Ech/codepatch/internal/smartcontext"
@@ -100,6 +101,19 @@ func renderFixContext(root, sessionDir string, cfg config.Config) error {
 	fmt.Println()
 	fmt.Println("Expected:")
 	fmt.Println("Return a minimal fix patch. Return an empty diff if unsafe.")
+	outputChars := len(summary) + len(diff)
+	lines := metrics.CountLines(string(summary)) + metrics.CountLines(string(diff))
+	for _, file := range files {
+		outputChars += len(file.Content) + len(file.Path) + 64
+		lines += metrics.CountLines(file.Content)
+	}
+	record := metrics.NewRecord("fix-context", cfg.Metrics.TokenCharsRatio)
+	record.OutputChars = outputChars
+	record.FilesIncluded = len(files)
+	record.LinesIncluded = lines
+	record.EstimatedTokens = metrics.EstimateTokens(outputChars, cfg.Metrics.TokenCharsRatio)
+	record.SessionPath = sessionDir
+	_ = metrics.RecordAndMaybePrint(root, cfg, record, noMetricsSummary)
 	return nil
 }
 

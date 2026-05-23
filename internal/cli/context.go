@@ -1,6 +1,7 @@
 package cli
 
 import (
+	"bytes"
 	"fmt"
 	"os"
 	"strings"
@@ -9,6 +10,7 @@ import (
 	"github.com/300Ech/codepatch/internal/config"
 	contextpkg "github.com/300Ech/codepatch/internal/context"
 	gitpkg "github.com/300Ech/codepatch/internal/git"
+	"github.com/300Ech/codepatch/internal/metrics"
 	"github.com/300Ech/codepatch/internal/smartcontext"
 	"github.com/spf13/cobra"
 )
@@ -89,6 +91,15 @@ type contextRequest struct {
 func runContext(root string, cfg config.Config, git gitpkg.Runner, req contextRequest) error {
 	var sections []string
 	sections = append(sections, compactHeader(compress.Mode(req.compression)))
+	record := metrics.NewRecord("context", cfg.Metrics.TokenCharsRatio)
+	record.BudgetTokens = req.budget
+	record.CompressionMode = req.compression
+	record.MinimalModeEnabled = req.minimal
+	record.ImportsStripped = req.minimal && cfg.MinimalContext.StripImports
+	record.AroundErrorEnabled = req.aroundError != ""
+	record.SymbolModeEnabled = req.symbol != ""
+	record.DepsModeEnabled = len(req.deps) > 0
+	record.ChangedModeEnabled = req.changed
 
 	switch {
 	case req.fromInvestigation != "":
@@ -100,12 +111,20 @@ func runContext(root string, cfg config.Config, git gitpkg.Runner, req contextRe
 		if err != nil {
 			return err
 		}
-		return contextpkg.Render(os.Stdout, root, collected)
+		var buf bytes.Buffer
+		if err := contextpkg.Render(&buf, root, collected); err != nil {
+			return err
+		}
+		output := buf.String()
+		fmt.Print(output)
+		recordOutputContext(&record, output, len(collected), 0)
+		return metrics.RecordAndMaybePrint(root, cfg, record, noMetricsSummary)
 	case req.symbol != "":
 		symbols, err := smartcontext.FindSymbol(root, cfg, req.symbol)
 		if err != nil {
 			return err
 		}
+		record.FilesIncluded = len(symbols)
 		sections = append(sections, "Relevant context:\n"+smartcontext.RenderSymbols(symbols))
 	case req.aroundError != "":
 		data, err := os.ReadFile(req.aroundError)
@@ -117,6 +136,7 @@ func runContext(root string, cfg config.Config, git gitpkg.Runner, req contextRe
 		if err != nil {
 			return err
 		}
+		record.FilesIncluded = len(files)
 		sections = append(sections, "Errors:\n"+string(data))
 		sections = append(sections, renderFilesSection(files, req.minimal || cfg.MinimalContext.StripImports, false))
 	case req.changed:
@@ -129,12 +149,14 @@ func runContext(root string, cfg config.Config, git gitpkg.Runner, req contextRe
 		if err != nil {
 			return err
 		}
+		record.FilesIncluded = len(files)
 		sections = append(sections, renderFilesSection(files, req.minimal || cfg.MinimalContext.StripImports, req.minimal))
 	case len(req.deps) > 0:
 		files, err := smartcontext.Dependencies(root, cfg, req.deps, 8)
 		if err != nil {
 			return err
 		}
+		record.FilesIncluded = len(files)
 		sections = append(sections, renderFilesSection(files, req.minimal || cfg.MinimalContext.StripImports, req.minimal))
 	default:
 		if req.minimal && len(req.files) == 0 {
@@ -148,10 +170,21 @@ func runContext(root string, cfg config.Config, git gitpkg.Runner, req contextRe
 		if err != nil {
 			return err
 		}
+		record.FilesIncluded = len(collected)
+		if len(req.files) > len(collected) {
+			record.FilesSkipped = len(req.files) - len(collected)
+		}
 		if req.minimal {
 			sections = append(sections, renderFilesSection(collected, cfg.MinimalContext.StripImports, cfg.MinimalContext.CollapseUnchangedCode))
 		} else {
-			return contextpkg.Render(os.Stdout, root, collected)
+			var buf bytes.Buffer
+			if err := contextpkg.Render(&buf, root, collected); err != nil {
+				return err
+			}
+			output := buf.String()
+			fmt.Print(output)
+			recordOutputContext(&record, output, len(collected), record.FilesSkipped)
+			return metrics.RecordAndMaybePrint(root, cfg, record, noMetricsSummary)
 		}
 	}
 
@@ -162,8 +195,24 @@ func runContext(root string, cfg config.Config, git gitpkg.Runner, req contextRe
 		}
 	}
 
-	fmt.Print(smartcontext.ApplyBudget(sections, req.budget))
-	return nil
+	output := smartcontext.ApplyBudget(sections, req.budget)
+	fmt.Print(output)
+	if record.FilesIncluded == 0 {
+		record.FilesIncluded = strings.Count(output, "FILE: ")
+	}
+	recordOutputContext(&record, output, record.FilesIncluded, record.FilesSkipped)
+	record.CollapsedRegions = strings.Count(output, "omitted unrelated code")
+	record.ImportsStripped = strings.Contains(output, "imports omitted")
+	record.RepoMapIncluded = strings.Contains(output, "Repo map:")
+	return metrics.RecordAndMaybePrint(root, cfg, record, noMetricsSummary)
+}
+
+func recordOutputContext(record *metrics.Record, output string, included int, skipped int) {
+	record.OutputChars = len(output)
+	record.CharsIncluded = len(output)
+	record.LinesIncluded = metrics.CountLines(output)
+	record.FilesIncluded = included
+	record.FilesSkipped = skipped
 }
 
 func readConfirmedFiles(path string) ([]string, error) {

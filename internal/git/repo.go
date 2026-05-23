@@ -43,15 +43,15 @@ func (Runner) Apply3Way(root, patchPath string) (string, error) {
 }
 
 func (Runner) DiffNameOnly(root string) (string, error) {
-	return runGit(root, "diff", "--name-only")
+	return runGit(root, "diff", "--name-only", "HEAD")
 }
 
 func (Runner) DiffStat(root string) (string, error) {
-	return runGit(root, "diff", "--stat")
+	return runGit(root, "diff", "--stat", "HEAD")
 }
 
 func (Runner) Diff(root string) (string, error) {
-	return runGit(root, "diff")
+	return runGit(root, "diff", "HEAD")
 }
 
 func runGit(dir string, args ...string) (string, error) {

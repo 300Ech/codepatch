@@ -9,6 +9,7 @@ import (
 
 	"github.com/300Ech/codepatch/internal/config"
 	gitpkg "github.com/300Ech/codepatch/internal/git"
+	"github.com/300Ech/codepatch/internal/metrics"
 	"github.com/300Ech/codepatch/internal/patch"
 	"github.com/spf13/cobra"
 )
@@ -56,25 +57,44 @@ func newApplyCommand() *cobra.Command {
 			if err != nil {
 				return err
 			}
+			record := metrics.NewRecord("apply", cfg.Metrics.TokenCharsRatio)
+			record.InputChars = len(data)
+			record.PatchChars = len(data)
+			record.PatchEstimatedTokens = metrics.EstimateTokens(len(data), cfg.Metrics.TokenCharsRatio)
+			record.PatchPath = argsPatchPath(args, fromClipboard)
+			insertions, deletions := metrics.CountInsertionsDeletions(string(data))
+			record.Insertions = insertions
+			record.Deletions = deletions
 			stored, err := patch.Store(root, data, time.Now())
 			if err != nil {
 				return err
 			}
+			record.PatchPath = stored
 			storedData, err := os.ReadFile(stored)
 			if err != nil {
 				return err
 			}
 			if err := patch.Validate(storedData, patch.ValidationOptions{MaxPatchSizeKB: cfg.MaxPatchSizeKB}); err != nil {
+				record.Success = false
+				record.Result = "validation_failed"
+				_ = metrics.RecordAndMaybePrint(root, cfg, record, noMetricsSummary)
 				return err
 			}
+			record.ValidationPassed = true
 			if len(bytes.TrimSpace(storedData)) == 0 {
 				fmt.Printf("Empty diff received. No changes applied.\nPatch saved to: %s\n", stored)
+				record.AppliedSuccessfully = true
+				record.Result = "empty_patch"
+				_ = metrics.RecordAndMaybePrint(root, cfg, record, noMetricsSummary)
 				return nil
 			}
 			if out, err := git.ApplyCheck(root, stored); err != nil {
 				if out != "" {
 					fmt.Fprintln(os.Stderr, out)
 				}
+				record.Success = false
+				record.Result = "validation_failed"
+				_ = metrics.RecordAndMaybePrint(root, cfg, record, noMetricsSummary)
 				return fmt.Errorf("patch validation failed")
 			}
 
@@ -84,18 +104,25 @@ func newApplyCommand() *cobra.Command {
 				if err := git.CreateBranch(root, branch); err != nil {
 					return err
 				}
+				record.BranchCreated = true
 			}
 			if out, err := git.Apply3Way(root, stored); err != nil {
 				if out != "" {
 					fmt.Fprintln(os.Stderr, out)
 				}
+				record.Success = false
+				record.Result = "apply_failed"
+				_ = metrics.RecordAndMaybePrint(root, cfg, record, noMetricsSummary)
 				return fmt.Errorf("patch apply failed")
 			}
+			record.AppliedSuccessfully = true
+			record.Result = "applied"
 
 			names, err := git.DiffNameOnly(root)
 			if err != nil {
 				return err
 			}
+			record.FilesChanged = metrics.CountChangedFiles(names)
 			stat, err := git.DiffStat(root)
 			if err != nil {
 				return err
@@ -123,6 +150,7 @@ func newApplyCommand() *cobra.Command {
 				fmt.Println("Diff:")
 				fmt.Print(diff)
 			}
+			_ = metrics.RecordAndMaybePrint(root, cfg, record, noMetricsSummary)
 			return nil
 		},
 	}
@@ -132,6 +160,13 @@ func newApplyCommand() *cobra.Command {
 	cmd.Flags().BoolVar(&noBranch, "no-branch", false, "Do not create a safety branch before applying")
 	cmd.Flags().BoolVar(&showDiff, "show-diff", false, "Show the full diff after applying")
 	return cmd
+}
+
+func argsPatchPath(args []string, fromClipboard bool) string {
+	if fromClipboard || len(args) == 0 {
+		return "clipboard"
+	}
+	return args[0]
 }
 
 func readPatchInput(args []string, fromClipboard bool) ([]byte, error) {

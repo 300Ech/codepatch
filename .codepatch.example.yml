@@ -55,3 +55,9 @@ investigation:
       - push
       - wake lock
       - telecom
+
+metrics:
+  enabled: true
+  print_summary: true
+  token_chars_ratio: 4
+  history_enabled: true

@@ -54,6 +54,12 @@ func TestLoadUsesDefaultsWhenConfigMissing(t *testing.T) {
 	if len(cfg.Investigation.KeywordGroups["android_call"]) == 0 {
 		t.Fatal("expected default android_call investigation keywords")
 	}
+	if !cfg.Metrics.Enabled || !cfg.Metrics.PrintSummary || !cfg.Metrics.HistoryEnabled {
+		t.Fatalf("expected metrics defaults enabled: %#v", cfg.Metrics)
+	}
+	if cfg.Metrics.TokenCharsRatio != 4 {
+		t.Fatalf("Metrics.TokenCharsRatio = %f, want 4", cfg.Metrics.TokenCharsRatio)
+	}
 	if len(cfg.Ignore) != len(def.Ignore) {
 		t.Fatalf("Ignore length = %d, want %d", len(cfg.Ignore), len(def.Ignore))
 	}

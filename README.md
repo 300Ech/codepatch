@@ -114,6 +114,108 @@ Writes a lightweight symbol map to `.codepatch/repo-map.txt`.
 codepatch repo-map
 ```
 
+## Metrics
+
+Metrics are automatic for normal `codepatch` usage. Relevant commands record local metrics and print a short summary at the end:
+
+- `codepatch context`
+- `codepatch investigate`
+- `codepatch fix-context`
+- `codepatch verify --ai-report`
+- `codepatch apply`
+- `codepatch report`
+- `codepatch compress-prompt`
+- `codepatch repo-map`
+
+Metrics are local-only and stored under:
+
+```text
+.codepatch/metrics/
+  latest.json
+  history.jsonl
+  sessions/<timestamp>.json
+```
+
+Each metrics run also writes workflow metadata under `.codepatch/sessions/<session_id>/metadata.json` so later commands can correlate local workflow steps.
+
+Example:
+
+```bash
+codepatch context --files Foo.kt Bar.kt
+```
+
+Output includes:
+
+```text
+Metrics:
+- files: 2 included, 0 skipped
+- estimated tokens: 3,420
+- saved: .codepatch/metrics/latest.json
+```
+
+Token counts are estimates. `codepatch` uses:
+
+```text
+estimated_tokens = ceil(character_count / 4)
+```
+
+Real provider billing may differ. The estimate is meant for comparing runs over time, not exact billing.
+
+Hide the terminal summary while still recording metrics:
+
+```bash
+codepatch context --files Foo.kt --no-metrics-summary
+```
+
+### Metrics Commands
+
+Show latest metrics:
+
+```bash
+codepatch metrics summary
+```
+
+Show history:
+
+```bash
+codepatch metrics history
+```
+
+Compare codepatch against another tool:
+
+```bash
+codepatch metrics compare \
+  --baseline-name cursor \
+  --baseline-input 48000 \
+  --baseline-output 17000 \
+  --codepatch-input 12000 \
+  --codepatch-output 3500 \
+  --task quickcall-background-call
+```
+
+Reset local metrics:
+
+```bash
+codepatch metrics reset --yes
+```
+
+### How To Measure Token Savings
+
+1. Run the same task with Cursor or another agent.
+2. Record provider token usage if available.
+3. Run the task with `codepatch`.
+4. Compare:
+
+```bash
+codepatch metrics compare \
+  --baseline-name cursor \
+  --baseline-input <tokens> \
+  --baseline-output <tokens> \
+  --codepatch-input <tokens> \
+  --codepatch-output <tokens> \
+  --task <task-name>
+```
+
 ### `codepatch investigate`
 
 Builds diagnostic context when you know the symptom but not the files.
@@ -366,6 +468,12 @@ investigation:
       - push
       - wake lock
       - telecom
+
+metrics:
+  enabled: true
+  print_summary: true
+  token_chars_ratio: 4
+  history_enabled: true
 ```
 
 The AI report filters common Android/Kotlin failure output, including Kotlin and Java compiler errors, Android resource linking errors, Gradle task failures, detekt findings, and unit test failures. It avoids full Gradle noise, repeated stack traces, download logs, daemon logs, unrelated warnings, and successful task output.

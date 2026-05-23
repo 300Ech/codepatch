@@ -6,6 +6,9 @@ import (
 	"os"
 
 	"github.com/300Ech/codepatch/internal/compress"
+	"github.com/300Ech/codepatch/internal/config"
+	gitpkg "github.com/300Ech/codepatch/internal/git"
+	"github.com/300Ech/codepatch/internal/metrics"
 	"github.com/spf13/cobra"
 )
 
@@ -26,7 +29,21 @@ func newCompressPromptCommand() *cobra.Command {
 			if err != nil {
 				return err
 			}
-			fmt.Println(compress.Prompt(string(data), compress.Mode(mode)))
+			output := compress.Prompt(string(data), compress.Mode(mode))
+			fmt.Println(output)
+			git := gitpkg.NewRunner()
+			root, err := git.Root()
+			if err == nil {
+				cfg, err := config.Load(root)
+				if err == nil {
+					record := metrics.NewRecord("compress-prompt", cfg.Metrics.TokenCharsRatio)
+					record.InputChars = len(data)
+					record.OutputChars = len(output)
+					record.ReductionPercent = metrics.ReductionPercent(record.InputChars, record.OutputChars)
+					record.CompressionMode = mode
+					_ = metrics.RecordAndMaybePrint(root, cfg, record, noMetricsSummary)
+				}
+			}
 			return nil
 		},
 	}

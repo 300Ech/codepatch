@@ -2,11 +2,14 @@ package cli
 
 import (
 	"fmt"
+	"os"
+	"path/filepath"
 	"strings"
 
 	"github.com/300Ech/codepatch/internal/config"
 	gitpkg "github.com/300Ech/codepatch/internal/git"
 	"github.com/300Ech/codepatch/internal/investigation"
+	"github.com/300Ech/codepatch/internal/metrics"
 	"github.com/spf13/cobra"
 )
 
@@ -69,6 +72,24 @@ func newInvestigateCommand() *cobra.Command {
 			fmt.Println()
 			fmt.Println("Session:")
 			fmt.Println(result.SessionDir)
+			promptData, _ := os.ReadFile(result.PromptPath)
+			snippetsData, _ := os.ReadFile(filepath.Join(result.SessionDir, "snippets.txt"))
+			flowData, _ := os.ReadFile(filepath.Join(result.SessionDir, "flow-map.txt"))
+			record := metrics.NewRecord("investigate", cfg.Metrics.TokenCharsRatio)
+			record.OutputChars = len(promptData)
+			record.CandidateFilesFound = len(result.Candidates)
+			record.RankedFilesCount = len(result.Candidates)
+			record.FilesInPrompt = minInt(len(result.Candidates), effectiveMaxFiles(maxFiles, cfg))
+			record.SnippetsIncluded = strings.Count(string(snippetsData), "FILE: ")
+			record.LinesIncluded = metrics.CountLines(string(promptData))
+			record.BudgetTokens = budget
+			if record.BudgetTokens <= 0 {
+				record.BudgetTokens = cfg.ContextBudgetTokens
+			}
+			record.FlowStepsDetected = strings.Count(string(flowData), "Candidate files:")
+			record.KeywordMatches = strings.Count(strings.ToLower(string(promptData)), "file contains")
+			record.SessionPath = result.SessionDir
+			_ = metrics.RecordAndMaybePrint(root, cfg, record, noMetricsSummary)
 			return nil
 		},
 	}
@@ -84,6 +105,20 @@ func newInvestigateCommand() *cobra.Command {
 	cmd.Flags().StringVar(&output, "output", "", "Write investigation prompt to a custom path")
 	cmd.Flags().BoolVar(&writeConfirmedTemplate, "write-confirmed-template", false, "Populate confirmed-files.txt with top candidates")
 	return cmd
+}
+
+func effectiveMaxFiles(flag int, cfg config.Config) int {
+	if flag > 0 {
+		return flag
+	}
+	return cfg.Investigation.MaxFilesInPrompt
+}
+
+func minInt(a, b int) int {
+	if a < b {
+		return a
+	}
+	return b
 }
 
 func splitCSV(input string) []string {

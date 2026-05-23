@@ -8,6 +8,7 @@ import (
 
 	"github.com/300Ech/codepatch/internal/config"
 	gitpkg "github.com/300Ech/codepatch/internal/git"
+	"github.com/300Ech/codepatch/internal/metrics"
 	"github.com/300Ech/codepatch/internal/report"
 	"github.com/300Ech/codepatch/internal/runner"
 	"github.com/spf13/cobra"
@@ -59,7 +60,9 @@ func newVerifyCommand() *cobra.Command {
 
 func runVerifyWithAIReport(root string, cfg config.Config, git gitpkg.Runner, alwaysReport bool) error {
 	var raw strings.Builder
+	commandCount := 0
 	for _, command := range cfg.Verify {
+		commandCount++
 		fmt.Printf("Running: %s\n", command)
 		fmt.Fprintf(&raw, "$ %s\n", command)
 		result, err := runner.RunWithResult(command, root)
@@ -80,6 +83,7 @@ func runVerifyWithAIReport(root string, cfg config.Config, git gitpkg.Runner, al
 		if reportErr != nil {
 			return reportErr
 		}
+		recordVerifyMetrics(root, cfg, output, raw.String(), command, commandCount, false)
 		fmt.Println()
 		fmt.Println("Verification failed.")
 		fmt.Println("AI report written to:")
@@ -95,10 +99,45 @@ func runVerifyWithAIReport(root string, cfg config.Config, git gitpkg.Runner, al
 		if err != nil {
 			return err
 		}
+		recordVerifyMetrics(root, cfg, output, raw.String(), "all verification commands", commandCount, true)
 		fmt.Println("AI report written to:")
 		fmt.Println(output.ReportPath)
+	} else {
+		record := metrics.NewRecord("verify", cfg.Metrics.TokenCharsRatio)
+		record.Success = true
+		record.Result = "verify_passed"
+		record.InputChars = len(raw.String())
+		record.RawLogChars = len(raw.String())
+		record.RawLogEstimatedTokens = metrics.EstimateTokens(record.RawLogChars, cfg.Metrics.TokenCharsRatio)
+		record.VerificationCommandCount = commandCount
+		_ = metrics.RecordAndMaybePrint(root, cfg, record, noMetricsSummary)
 	}
 	return nil
+}
+
+func recordVerifyMetrics(root string, cfg config.Config, output report.Output, raw string, failedCommand string, commandCount int, success bool) {
+	ai, _ := os.ReadFile(output.ReportPath)
+	errCount, warnCount := metrics.CountErrorsWarnings(raw)
+	record := metrics.NewRecord("verify", cfg.Metrics.TokenCharsRatio)
+	record.Success = success
+	if success {
+		record.Result = "verify_passed"
+	} else {
+		record.Result = "verify_failed"
+	}
+	record.InputChars = len(raw)
+	record.OutputChars = len(ai)
+	record.VerificationCommandCount = commandCount
+	record.FailedCommand = failedCommand
+	record.RawLogChars = len(raw)
+	record.RawLogEstimatedTokens = metrics.EstimateTokens(len(raw), cfg.Metrics.TokenCharsRatio)
+	record.AIReportChars = len(ai)
+	record.AIReportEstimatedTokens = metrics.EstimateTokens(len(ai), cfg.Metrics.TokenCharsRatio)
+	record.ReductionPercent = metrics.ReductionPercent(len(raw), len(ai))
+	record.ErrorCount = errCount
+	record.WarningCount = warnCount
+	record.SessionPath = output.ReportPath
+	_ = metrics.RecordAndMaybePrint(root, cfg, record, noMetricsSummary)
 }
 
 func generateVerifyReport(root string, cfg config.Config, git gitpkg.Runner, command string, exitCode int, raw string) (report.Output, error) {
