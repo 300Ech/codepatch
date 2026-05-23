@@ -102,18 +102,36 @@ Intent 3: Apply intent
 Trigger phrases:
 - apply it
 - apply patch
+- apply with codepatch
+- generate the patch and apply
+- fix and apply
 - run codepatch
 - use patcher
 - execute patch
 
 Behavior:
 1. Find the latest generated patch under `.codepatch/ai-generated/`.
-2. If no patch exists, ask the user to generate one first.
-3. Run:
+2. If no patch exists, find the latest investigation report and confirmed-files under `.codepatch/ai-generated/`.
+3. If confirmed files exist, automatically switch to generate patch + apply mode:
+   - read latest confirmed files
+   - inspect those files
+   - generate a valid unified diff patch
+   - save it to `.codepatch/ai-generated/<timestamp>-<short-description>.patch`
+4. Run:
    `codepatch apply <patch-file>`
-4. Report whether codepatch succeeded or failed.
-5. If it failed, show the error.
-6. Never manually edit files as fallback.
+5. Report whether codepatch succeeded or failed.
+6. If it failed, show the error.
+7. Run verification if configured or requested.
+8. Never manually edit files as fallback.
+
+Apply intent resolution:
+- If latest patch exists: apply latest patch.
+- If no patch exists but latest investigation/confirmed-files exists: generate patch from confirmed files, then apply.
+- If neither patch nor investigation exists: ask for investigation or context.
+
+Important:
+- Produce the final desired state when the user says "apply it", "apply with codepatch", "generate the patch and apply", "fix and apply", or "use patcher".
+- Do not answer "There is no applicable patch yet" unless there are no confirmed files and no usable context.
 
 Intent 4: Verify intent
 
@@ -134,7 +152,7 @@ Behavior:
 Ambiguous requests:
 - If the user says "Fix it" after an investigation, use patch generation intent.
 - If the user says "Fix it" without confirmed files or enough context, ask for context or switch to investigation.
-- If the user says "Apply it" but no patch exists, ask the user to generate one first.
+- If the user says "Apply it" but no patch exists, generate a patch from latest confirmed files and apply it when that context exists.
 - If the user says "Verify it", run verification only.
 
 Priority:

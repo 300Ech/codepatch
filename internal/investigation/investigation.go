@@ -10,6 +10,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/300Ech/codepatch/internal/artifacts"
 	"github.com/300Ech/codepatch/internal/config"
 	"github.com/300Ech/codepatch/internal/smartcontext"
 )
@@ -139,6 +140,9 @@ func Build(opts Options) (Result, error) {
 			return Result{}, err
 		}
 	}
+	if err := writeLatestAIArtifacts(opts.Root, opts.Now, prompt, confirmedText); err != nil {
+		return Result{}, err
+	}
 	if opts.OutputPath != "" {
 		if err := os.MkdirAll(filepath.Dir(opts.OutputPath), 0o755); err != nil {
 			return Result{}, err
@@ -153,6 +157,18 @@ func Build(opts Options) (Result, error) {
 		PromptPath: filepath.Join(sessionDir, "investigation-prompt.txt"),
 		Candidates: candidates,
 	}, nil
+}
+
+func writeLatestAIArtifacts(root string, now time.Time, investigationText string, confirmedText string) error {
+	dir := artifacts.AIGeneratedDir(root)
+	if err := os.MkdirAll(dir, 0o755); err != nil {
+		return err
+	}
+	stamp := now.Format("20060102-150405")
+	if err := os.WriteFile(filepath.Join(dir, stamp+"-investigation.txt"), []byte(investigationText), 0o644); err != nil {
+		return err
+	}
+	return os.WriteFile(filepath.Join(dir, stamp+"-confirmed-files.txt"), []byte(confirmedText), 0o644)
 }
 
 func ExpandKeywords(bug, module, feature string, extra []string, groups map[string][]string) []string {

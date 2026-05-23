@@ -32,7 +32,7 @@ func newContextCommand() *cobra.Command {
 		Short: "Generate copy-friendly repository context for an AI",
 		RunE: func(cmd *cobra.Command, args []string) error {
 			git := gitpkg.NewRunner()
-			root, err := git.Root()
+			root, err := resolveRepoRoot()
 			if err != nil {
 				return err
 			}

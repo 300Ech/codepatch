@@ -7,7 +7,6 @@ import (
 	"path/filepath"
 
 	"github.com/300Ech/codepatch/internal/config"
-	gitpkg "github.com/300Ech/codepatch/internal/git"
 	"github.com/spf13/cobra"
 )
 
@@ -16,8 +15,7 @@ func newInitCommand() *cobra.Command {
 		Use:   "init",
 		Short: "Create a default .codepatch.yml",
 		RunE: func(cmd *cobra.Command, args []string) error {
-			git := gitpkg.NewRunner()
-			root, err := git.Root()
+			root, err := resolveRepoRoot()
 			if err != nil {
 				return err
 			}

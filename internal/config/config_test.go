@@ -1,6 +1,10 @@
 package config
 
-import "testing"
+import (
+	"os"
+	"path/filepath"
+	"testing"
+)
 
 func TestLoadUsesDefaultsWhenConfigMissing(t *testing.T) {
 	cfg, err := Load(t.TempDir())
@@ -54,6 +58,9 @@ func TestLoadUsesDefaultsWhenConfigMissing(t *testing.T) {
 	if len(cfg.Investigation.KeywordGroups["android_call"]) == 0 {
 		t.Fatal("expected default android_call investigation keywords")
 	}
+	if !cfg.Apply.AllowCodepatchDirty {
+		t.Fatal("expected apply.allow_codepatch_dirty default enabled")
+	}
 	if !cfg.Metrics.Enabled || !cfg.Metrics.PrintSummary || !cfg.Metrics.HistoryEnabled {
 		t.Fatalf("expected metrics defaults enabled: %#v", cfg.Metrics)
 	}
@@ -62,5 +69,19 @@ func TestLoadUsesDefaultsWhenConfigMissing(t *testing.T) {
 	}
 	if len(cfg.Ignore) != len(def.Ignore) {
 		t.Fatalf("Ignore length = %d, want %d", len(cfg.Ignore), len(def.Ignore))
+	}
+}
+
+func TestLoadAllowsDisablingCodepatchDirtyAllowance(t *testing.T) {
+	root := t.TempDir()
+	if err := os.WriteFile(filepath.Join(root, FileName), []byte("apply:\n  allow_codepatch_dirty: false\n"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	cfg, err := Load(root)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if cfg.Apply.AllowCodepatchDirty {
+		t.Fatal("expected apply.allow_codepatch_dirty=false to be preserved")
 	}
 }

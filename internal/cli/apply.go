@@ -5,8 +5,11 @@ import (
 	"fmt"
 	"os"
 	"os/exec"
+	"path/filepath"
+	"strings"
 	"time"
 
+	"github.com/300Ech/codepatch/internal/artifacts"
 	"github.com/300Ech/codepatch/internal/config"
 	gitpkg "github.com/300Ech/codepatch/internal/git"
 	"github.com/300Ech/codepatch/internal/metrics"
@@ -37,23 +40,28 @@ func newApplyCommand() *cobra.Command {
 		},
 		RunE: func(cmd *cobra.Command, args []string) error {
 			git := gitpkg.NewRunner()
-			root, err := git.Root()
+			root, err := resolveRepoRoot()
 			if err != nil {
 				return err
 			}
-			clean, err := git.IsClean(root)
-			if err != nil {
-				return err
-			}
-			if !clean && !allowDirty {
-				return fmt.Errorf("working tree has uncommitted changes; use --allow-dirty to override")
-			}
-
 			cfg, err := config.Load(root)
 			if err != nil {
 				return err
 			}
-			data, err := readPatchInput(args, fromClipboard)
+			status, err := git.StatusPorcelain(root)
+			if err != nil {
+				return err
+			}
+			dirtyPaths := dirtyPathsFromPorcelain(status)
+			if len(dirtyPaths) > 0 && !allowDirty {
+				if cfg.Apply.AllowCodepatchDirty && artifacts.OnlyCodepatchPaths(dirtyPaths) {
+					fmt.Println("Working tree has only codepatch artifacts; continuing.")
+					fmt.Println()
+				} else {
+					return fmt.Errorf("working tree has uncommitted source changes; use --allow-dirty to override")
+				}
+			}
+			data, err := readPatchInput(root, args, fromClipboard)
 			if err != nil {
 				return err
 			}
@@ -65,7 +73,7 @@ func newApplyCommand() *cobra.Command {
 			insertions, deletions := metrics.CountInsertionsDeletions(string(data))
 			record.Insertions = insertions
 			record.Deletions = deletions
-			stored, err := patch.Store(root, data, time.Now())
+			stored, err := patch.Store(root, data, time.Now(), patchInputPath(root, args, fromClipboard))
 			if err != nil {
 				return err
 			}
@@ -169,7 +177,55 @@ func argsPatchPath(args []string, fromClipboard bool) string {
 	return args[0]
 }
 
-func readPatchInput(args []string, fromClipboard bool) ([]byte, error) {
+func dirtyPathsFromPorcelain(status string) []string {
+	var paths []string
+	for _, line := range strings.Split(status, "\n") {
+		if strings.TrimSpace(line) == "" {
+			continue
+		}
+		if len(line) < 4 {
+			continue
+		}
+		pathPart := strings.TrimSpace(line[3:])
+		if strings.Contains(pathPart, " -> ") {
+			for _, part := range strings.Split(pathPart, " -> ") {
+				paths = append(paths, cleanStatusPath(part))
+			}
+			continue
+		}
+		paths = append(paths, cleanStatusPath(pathPart))
+	}
+	return paths
+}
+
+func cleanStatusPath(path string) string {
+	path = strings.TrimSpace(path)
+	path = strings.Trim(path, `"`)
+	return path
+}
+
+func patchInputPath(root string, args []string, fromClipboard bool) string {
+	if fromClipboard || len(args) == 0 {
+		return ""
+	}
+	path := args[0]
+	if filepath.IsAbs(path) {
+		return path
+	}
+	if artifacts.IsCodepatchPath(path) {
+		return filepath.Join(root, path)
+	}
+	if _, err := os.Stat(path); err == nil {
+		abs, absErr := filepath.Abs(path)
+		if absErr == nil {
+			return abs
+		}
+		return path
+	}
+	return filepath.Join(root, path)
+}
+
+func readPatchInput(root string, args []string, fromClipboard bool) ([]byte, error) {
 	if fromClipboard {
 		out, err := exec.Command("pbpaste").Output()
 		if err != nil {
@@ -177,5 +233,13 @@ func readPatchInput(args []string, fromClipboard bool) ([]byte, error) {
 		}
 		return out, nil
 	}
-	return os.ReadFile(args[0])
+	path := args[0]
+	if !filepath.IsAbs(path) && artifacts.IsCodepatchPath(path) {
+		return os.ReadFile(filepath.Join(root, path))
+	}
+	data, err := os.ReadFile(path)
+	if err == nil || filepath.IsAbs(args[0]) {
+		return data, err
+	}
+	return os.ReadFile(filepath.Join(root, path))
 }

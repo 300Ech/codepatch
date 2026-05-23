@@ -83,6 +83,7 @@ Default behavior:
 - Generate a unified git diff.
 - Save patches under `.codepatch/ai-generated/` when file writing is available.
 - Only run `codepatch apply <patch-file>` if the user explicitly asks to apply it.
+- If apply is requested and no patch exists, generate from latest confirmed files first, then apply.
 - Never call AI APIs.
 - Never auto-apply fixes during investigation mode.
 EOF
@@ -173,6 +174,9 @@ Triggered by phrases like:
 
 - apply it
 - apply patch
+- apply with codepatch
+- generate the patch and apply
+- fix and apply
 - run codepatch
 - use patcher
 - execute patch
@@ -180,8 +184,29 @@ Triggered by phrases like:
 Behavior:
 
 - apply latest generated patch with `codepatch apply <patch-file>`
-- if no patch exists, ask user to generate one first
+- if no patch exists but confirmed files exist, generate a patch from those files, then apply it
+- if neither patch nor confirmed files exist, ask for investigation or context
 - never manually edit files as fallback
+
+Bad old flow:
+
+```text
+User:
+Apply with codepatch.
+
+Assistant:
+No patch exists.
+```
+
+New flow:
+
+```text
+User:
+Apply with codepatch.
+
+Assistant:
+No patch existed, so I generated one from the latest confirmed files and applied it.
+```
 
 ### Verify Intent
 
@@ -242,7 +267,35 @@ Apply it.
 
 Expected skill behavior:
 
-- applies latest patch with codepatch
+- applies latest patch with codepatch, or generates one from latest confirmed files and applies it
+
+Example 4:
+
+```text
+User:
+Use codepatch workflow.
+Investigate why QuickCall incoming call screen does not appear while app is backgrounded.
+Do not patch yet.
+```
+
+Expected skill behavior:
+
+- writes `.codepatch/ai-generated/<timestamp>-investigation.txt`
+- writes `.codepatch/ai-generated/<timestamp>-confirmed-files.txt`
+- does not patch
+
+```text
+User:
+Apply with codepatch.
+```
+
+Expected skill behavior:
+
+- no patch existed, so it generates one from the latest confirmed files
+- saves `.codepatch/ai-generated/<timestamp>-<description>.patch`
+- runs `codepatch apply <patch-file>`
+- reports changed files
+- runs verification if requested or configured
 
 ## Patch-Only Workflow
 

@@ -7,7 +7,6 @@ import (
 	"strings"
 
 	"github.com/300Ech/codepatch/internal/config"
-	gitpkg "github.com/300Ech/codepatch/internal/git"
 	"github.com/300Ech/codepatch/internal/investigation"
 	"github.com/300Ech/codepatch/internal/metrics"
 	"github.com/spf13/cobra"
@@ -30,8 +29,7 @@ func newInvestigateCommand() *cobra.Command {
 		Short: "Build compact investigation context for a feature-level bug",
 		Args:  cobra.MinimumNArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
-			git := gitpkg.NewRunner()
-			root, err := git.Root()
+			root, err := resolveRepoRoot()
 			if err != nil {
 				return err
 			}

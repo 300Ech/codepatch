@@ -18,7 +18,7 @@ Instead:
 1. Analyze the request.
 2. Inspect relevant files if available.
 3. Generate a valid unified git diff.
-4. Save the diff to `.codepatch/ai-generated/<timestamp>-<short-description>.patch` if file writing is available.
+4. Resolve the repository root and save the diff to `.codepatch/ai-generated/<timestamp>-<short-description>.patch` if file writing is available.
 5. If the user explicitly asks to apply it and shell access is available, run:
    `codepatch apply <patch-file>`
 6. If shell access is not available, tell the user how to apply it manually.
@@ -43,18 +43,21 @@ Default mode:
 Intent routing:
 - Investigation intent: analyze and write an investigation report. Do not patch.
 - Patch generation intent: generate and save a patch. Do not apply.
-- Apply intent: apply the latest generated patch with `codepatch apply`.
+- Apply intent: apply the latest generated patch with `codepatch apply`, or generate one from latest confirmed files first when no patch exists.
 - Verify intent: run `codepatch verify --ai-report`.
 
 Read `intent-router.txt` before deciding which workflow to run.
 
 Apply mode:
 If the user says "apply it", "run codepatch", "use patcher", "apply the patch", "execute the patch", or equivalent, and command execution is available:
-1. Save the patch file under `.codepatch/ai-generated/`.
-2. Run `codepatch apply <patch-file>`.
-3. Report success or failure.
-4. If applying fails, show the error.
-5. Do not manually edit files as fallback unless the user explicitly allows direct edits.
+1. Resolve the repository root.
+2. If a latest patch exists under `.codepatch/ai-generated/`, apply it.
+3. If no patch exists but latest confirmed files exist, inspect those files, generate a patch, save it under `.codepatch/ai-generated/`, then apply it.
+4. If neither patch nor confirmed files exist, ask for investigation or context.
+5. Run `codepatch apply <patch-file>`.
+6. Report success or failure.
+7. If applying fails, show the error.
+8. Do not manually edit files as fallback unless the user explicitly allows direct edits.
 
 Investigation mode:
 If the task is investigative, do not jump directly to a patch.
@@ -95,9 +98,9 @@ Run:
 
 Or ask the AI to generate a patch using those confirmed files.
 
-If command execution is available, you may optionally create:
+If command execution is available, create:
 
-`.codepatch/ai-generated/confirmed-files.txt`
+`.codepatch/ai-generated/YYYYMMDD-HHMMSS-confirmed-files.txt`
 
 with one file path per line.
 

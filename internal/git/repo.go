@@ -29,6 +29,10 @@ func (Runner) IsClean(root string) (bool, error) {
 	return strings.TrimSpace(out) == "", nil
 }
 
+func (Runner) StatusPorcelain(root string) (string, error) {
+	return runGit(root, "status", "--porcelain")
+}
+
 func (Runner) CreateBranch(root, name string) error {
 	_, err := runGit(root, "switch", "-c", name)
 	return err

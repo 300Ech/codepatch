@@ -4,7 +4,6 @@ import (
 	"fmt"
 
 	"github.com/300Ech/codepatch/internal/config"
-	gitpkg "github.com/300Ech/codepatch/internal/git"
 	"github.com/300Ech/codepatch/internal/metrics"
 	"github.com/spf13/cobra"
 )
@@ -22,8 +21,7 @@ func newMetricsCommand() *cobra.Command {
 }
 
 func metricsRootAndConfig() (string, config.Config, error) {
-	git := gitpkg.NewRunner()
-	root, err := git.Root()
+	root, err := resolveRepoRoot()
 	if err != nil {
 		return "", config.Config{}, err
 	}

@@ -5,7 +5,6 @@ import (
 	"os"
 
 	"github.com/300Ech/codepatch/internal/config"
-	gitpkg "github.com/300Ech/codepatch/internal/git"
 	"github.com/300Ech/codepatch/internal/metrics"
 	"github.com/300Ech/codepatch/internal/report"
 	"github.com/spf13/cobra"
@@ -16,8 +15,7 @@ func newReportCommand() *cobra.Command {
 		Use:   "report",
 		Short: "Regenerate ai-report.txt from the latest codepatch session",
 		RunE: func(cmd *cobra.Command, args []string) error {
-			git := gitpkg.NewRunner()
-			root, err := git.Root()
+			root, err := resolveRepoRoot()
 			if err != nil {
 				return err
 			}

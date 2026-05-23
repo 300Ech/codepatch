@@ -67,6 +67,16 @@ class IncomingCallService {
 	if !strings.Contains(string(confirmed), "QuickCallRingtoneManager.kt") {
 		t.Fatalf("expected populated confirmed files:\n%s", string(confirmed))
 	}
+	aiGeneratedDir := filepath.Join(root, ".codepatch", "ai-generated")
+	for _, name := range []string{"*-investigation.txt", "*-confirmed-files.txt"} {
+		matches, err := filepath.Glob(filepath.Join(aiGeneratedDir, name))
+		if err != nil {
+			t.Fatal(err)
+		}
+		if len(matches) != 1 {
+			t.Fatalf("expected one %s artifact under repo root, got %v", name, matches)
+		}
+	}
 }
 
 func writeFile(t *testing.T, root string, rel string, content string) {

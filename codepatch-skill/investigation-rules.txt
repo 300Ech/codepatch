@@ -7,8 +7,10 @@ Do not apply anything.
 Do not directly edit files.
 
 Investigation output location:
-- Save reports under `.codepatch/ai-generated/`.
+- Resolve the repository root first.
+- Save reports under repo-root `.codepatch/ai-generated/`.
 - Filename format: `YYYYMMDD-HHMMSS-investigation.txt`.
+- Save confirmed files under repo-root `.codepatch/ai-generated/YYYYMMDD-HHMMSS-confirmed-files.txt`.
 
 Report format:
 
@@ -26,9 +28,9 @@ Next step:
 - Run `codepatch context --files <confirmed files>`.
 - Or ask the AI to generate a patch using those confirmed files.
 
-If command execution is available, optionally create:
+If command execution is available, create:
 
-`.codepatch/ai-generated/confirmed-files.txt`
+`.codepatch/ai-generated/YYYYMMDD-HHMMSS-confirmed-files.txt`
 
 Format:
 
@@ -48,3 +50,4 @@ Investigation behavior:
 
 Do not use "return diff only" in investigation mode.
 Investigation mode is diagnostic, not patching.
+Investigation artifacts under `.codepatch/` must not block later `codepatch apply`.

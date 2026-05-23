@@ -7,7 +7,6 @@ import (
 
 	"github.com/300Ech/codepatch/internal/compress"
 	"github.com/300Ech/codepatch/internal/config"
-	gitpkg "github.com/300Ech/codepatch/internal/git"
 	"github.com/300Ech/codepatch/internal/metrics"
 	"github.com/spf13/cobra"
 )
@@ -31,8 +30,7 @@ func newCompressPromptCommand() *cobra.Command {
 			}
 			output := compress.Prompt(string(data), compress.Mode(mode))
 			fmt.Println(output)
-			git := gitpkg.NewRunner()
-			root, err := git.Root()
+			root, err := resolveRepoRoot()
 			if err == nil {
 				cfg, err := config.Load(root)
 				if err == nil {

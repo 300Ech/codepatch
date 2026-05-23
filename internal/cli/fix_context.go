@@ -10,7 +10,6 @@ import (
 
 	"github.com/300Ech/codepatch/internal/config"
 	contextpkg "github.com/300Ech/codepatch/internal/context"
-	gitpkg "github.com/300Ech/codepatch/internal/git"
 	"github.com/300Ech/codepatch/internal/metrics"
 	"github.com/300Ech/codepatch/internal/patch"
 	"github.com/300Ech/codepatch/internal/report"
@@ -23,8 +22,7 @@ func newFixContextCommand() *cobra.Command {
 		Use:   "fix-context",
 		Short: "Generate compact context for fixing the latest failed patch verification",
 		RunE: func(cmd *cobra.Command, args []string) error {
-			git := gitpkg.NewRunner()
-			root, err := git.Root()
+			root, err := resolveRepoRoot()
 			if err != nil {
 				return err
 			}

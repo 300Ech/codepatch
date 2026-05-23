@@ -3,9 +3,9 @@ package cli
 import (
 	"fmt"
 	"os"
-	"path/filepath"
 	"strings"
 
+	"github.com/300Ech/codepatch/internal/artifacts"
 	"github.com/300Ech/codepatch/internal/config"
 	gitpkg "github.com/300Ech/codepatch/internal/git"
 	"github.com/300Ech/codepatch/internal/metrics"
@@ -23,7 +23,7 @@ func newVerifyCommand() *cobra.Command {
 		Short: "Run verification commands from .codepatch.yml",
 		RunE: func(cmd *cobra.Command, args []string) error {
 			git := gitpkg.NewRunner()
-			root, err := git.Root()
+			root, err := resolveRepoRoot()
 			if err != nil {
 				return err
 			}
@@ -163,24 +163,11 @@ func generateVerifyReport(root string, cfg config.Config, git gitpkg.Runner, com
 }
 
 func latestStoredPatch(root string) string {
-	dir := filepath.Join(root, ".codepatch", "patches")
-	entries, err := os.ReadDir(dir)
-	if err != nil {
+	latest, ok, err := artifacts.LatestPatch(root)
+	if err != nil || !ok {
 		return ""
 	}
-	latest := ""
-	for _, entry := range entries {
-		if entry.IsDir() || filepath.Ext(entry.Name()) != ".patch" {
-			continue
-		}
-		if latest == "" || entry.Name() > latest {
-			latest = entry.Name()
-		}
-	}
-	if latest == "" {
-		return ""
-	}
-	data, err := os.ReadFile(filepath.Join(dir, latest))
+	data, err := os.ReadFile(latest)
 	if err != nil {
 		return ""
 	}

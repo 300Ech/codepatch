@@ -7,10 +7,12 @@ Default behavior:
 - Do not run commands unless explicitly requested.
 
 Patch location:
-- Save generated patches under `.codepatch/ai-generated/`.
+- Resolve the repository root first.
+- Save generated patches only under repo-root `.codepatch/ai-generated/`.
 - Filename format: `YYYYMMDD-HHMMSS-description.patch`.
 - Use a short lowercase kebab-case description.
 - Example: `.codepatch/ai-generated/20260523-143000-quickcall-ringtone.patch`.
+- Do not write duplicate patch files under nested project paths.
 
 If the environment cannot write files:
 - Output the patch only.
@@ -41,6 +43,7 @@ Safety:
 
 Application:
 - Only run `codepatch apply <patch-file>` when the user explicitly asks to apply the patch.
+- If apply was requested and no patch exists, generate one from latest confirmed files first, then run `codepatch apply <patch-file>`.
 - If `codepatch apply` fails, report the error.
 - Do not manually edit files as fallback unless the user explicitly allows direct edits.
 

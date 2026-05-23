@@ -243,6 +243,13 @@ Investigation mode is for analysis, not patching. It never calls an AI API, neve
   confirmed-files.txt
 ```
 
+It also writes latest AI-facing artifacts under the repository root:
+
+```text
+.codepatch/ai-generated/<timestamp>-investigation.txt
+.codepatch/ai-generated/<timestamp>-confirmed-files.txt
+```
+
 Paste `investigation-prompt.txt` into any AI and ask it to identify likely flow, suspicious files, missing context, and `Confirmed files`. Edit `confirmed-files.txt` if needed, then generate normal patch context:
 
 ```bash
@@ -316,6 +323,7 @@ Default behavior:
 - Generate a unified git diff.
 - Save patches under `.codepatch/ai-generated/` when file writing is available.
 - Only run `codepatch apply <patch-file>` if the user explicitly asks to apply it.
+- If apply is requested and no patch exists, generate from latest confirmed files first, then apply.
 - Never call AI APIs.
 - Never auto-apply fixes during investigation mode.
 EOF
@@ -336,12 +344,18 @@ codepatch apply changes.patch
 codepatch apply --from-clipboard
 ```
 
-By default, `apply` refuses to run if the working tree has uncommitted changes. Use `--allow-dirty` to override.
+By default, `apply` refuses to run if source files have uncommitted changes. If the only dirty files are under `.codepatch/`, it continues and prints:
+
+```text
+Working tree has only codepatch artifacts; continuing.
+```
+
+Use `--allow-dirty` to override source-file dirty checks.
 
 Safety behavior:
 
 - verifies the current directory is inside a git repository
-- saves the incoming patch under `.codepatch/patches/`
+- saves the incoming patch under `.codepatch/ai-generated/` when it is not already there
 - rejects markdown fences, prose outside the diff, absolute paths, `../`, binary patches, and patches over the configured size
 - runs `git apply --check` before modifying files
 - creates a safety branch named `codepatch/apply-YYYYMMDD-HHMMSS` unless `--no-branch` is used
@@ -468,6 +482,9 @@ investigation:
       - push
       - wake lock
       - telecom
+
+apply:
+  allow_codepatch_dirty: true
 
 metrics:
   enabled: true

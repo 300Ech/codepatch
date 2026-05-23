@@ -5,8 +5,10 @@ Apply it.
 Expected skill behavior:
 - Detect apply intent.
 - Find the latest `.codepatch/ai-generated/*.patch`.
+- If no patch exists, find the latest `.codepatch/ai-generated/*-confirmed-files.txt`.
+- If confirmed files exist, inspect those files, generate a valid patch, and save it under `.codepatch/ai-generated/`.
 - Run:
   codepatch apply <patch-file>
 - Report success or failure.
-- If no patch exists, ask the user to generate one first.
+- If neither patch nor confirmed files exist, ask for investigation or context.
 - Never manually edit files as fallback.

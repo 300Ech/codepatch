@@ -22,6 +22,7 @@ type Config struct {
 	MinimalContext      MinimalContext `yaml:"minimal_context"`
 	RepoMap             RepoMap        `yaml:"repo_map"`
 	Investigation       Investigation  `yaml:"investigation"`
+	Apply               Apply          `yaml:"apply"`
 	Metrics             Metrics        `yaml:"metrics"`
 }
 
@@ -57,6 +58,10 @@ type Investigation struct {
 	IncludeRecentGitFiles bool                `yaml:"include_recent_git_files"`
 	IncludeRepoMap        bool                `yaml:"include_repo_map"`
 	KeywordGroups         map[string][]string `yaml:"keyword_groups"`
+}
+
+type Apply struct {
+	AllowCodepatchDirty bool `yaml:"allow_codepatch_dirty"`
 }
 
 type Metrics struct {
@@ -114,6 +119,9 @@ func Default() Config {
 					"telecom",
 				},
 			},
+		},
+		Apply: Apply{
+			AllowCodepatchDirty: true,
 		},
 		Metrics: Metrics{
 			Enabled:         true,
