@@ -5,11 +5,11 @@ import (
 	"os"
 	"strings"
 
-	"github.com/everts/codepatch/internal/compress"
-	"github.com/everts/codepatch/internal/config"
-	contextpkg "github.com/everts/codepatch/internal/context"
-	gitpkg "github.com/everts/codepatch/internal/git"
-	"github.com/everts/codepatch/internal/smartcontext"
+	"github.com/300Ech/codepatch/internal/compress"
+	"github.com/300Ech/codepatch/internal/config"
+	contextpkg "github.com/300Ech/codepatch/internal/context"
+	gitpkg "github.com/300Ech/codepatch/internal/git"
+	"github.com/300Ech/codepatch/internal/smartcontext"
 	"github.com/spf13/cobra"
 )
 

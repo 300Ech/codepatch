@@ -5,7 +5,7 @@ import (
 	"io"
 	"os"
 
-	"github.com/everts/codepatch/internal/compress"
+	"github.com/300Ech/codepatch/internal/compress"
 	"github.com/spf13/cobra"
 )
 

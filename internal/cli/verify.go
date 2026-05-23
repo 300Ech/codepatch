@@ -6,10 +6,10 @@ import (
 	"path/filepath"
 	"strings"
 
-	"github.com/everts/codepatch/internal/config"
-	gitpkg "github.com/everts/codepatch/internal/git"
-	"github.com/everts/codepatch/internal/report"
-	"github.com/everts/codepatch/internal/runner"
+	"github.com/300Ech/codepatch/internal/config"
+	gitpkg "github.com/300Ech/codepatch/internal/git"
+	"github.com/300Ech/codepatch/internal/report"
+	"github.com/300Ech/codepatch/internal/runner"
 	"github.com/spf13/cobra"
 )
 

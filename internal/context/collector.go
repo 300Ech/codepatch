@@ -6,8 +6,8 @@ import (
 	"path/filepath"
 	"strings"
 
-	"github.com/everts/codepatch/internal/config"
-	"github.com/everts/codepatch/internal/patch"
+	"github.com/300Ech/codepatch/internal/config"
+	"github.com/300Ech/codepatch/internal/patch"
 )
 
 type File struct {

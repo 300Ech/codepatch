@@ -4,7 +4,7 @@ import (
 	"fmt"
 	"os"
 
-	"github.com/everts/codepatch/internal/cli"
+	"github.com/300Ech/codepatch/internal/cli"
 )
 
 func main() {

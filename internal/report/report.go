@@ -7,7 +7,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/everts/codepatch/internal/config"
+	"github.com/300Ech/codepatch/internal/config"
 )
 
 type Input struct {

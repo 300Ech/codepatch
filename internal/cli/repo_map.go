@@ -3,9 +3,9 @@ package cli
 import (
 	"fmt"
 
-	"github.com/everts/codepatch/internal/config"
-	gitpkg "github.com/everts/codepatch/internal/git"
-	"github.com/everts/codepatch/internal/smartcontext"
+	"github.com/300Ech/codepatch/internal/config"
+	gitpkg "github.com/300Ech/codepatch/internal/git"
+	"github.com/300Ech/codepatch/internal/smartcontext"
 	"github.com/spf13/cobra"
 )
 

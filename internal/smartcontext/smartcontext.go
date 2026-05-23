@@ -9,8 +9,8 @@ import (
 	"sort"
 	"strings"
 
-	"github.com/everts/codepatch/internal/config"
-	contextpkg "github.com/everts/codepatch/internal/context"
+	"github.com/300Ech/codepatch/internal/config"
+	contextpkg "github.com/300Ech/codepatch/internal/context"
 )
 
 type ErrorLocation struct {

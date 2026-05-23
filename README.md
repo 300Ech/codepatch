@@ -7,7 +7,7 @@ It does not call an AI provider. You can use ChatGPT, Gemini, Claude, Copilot, o
 ## Install
 
 ```bash
-go install github.com/everts/codepatch/cmd/codepatch@latest
+go install github.com/300Ech/codepatch/cmd/codepatch@latest
 ```
 
 For local development:

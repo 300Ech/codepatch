@@ -7,9 +7,9 @@ import (
 	"os/exec"
 	"time"
 
-	"github.com/everts/codepatch/internal/config"
-	gitpkg "github.com/everts/codepatch/internal/git"
-	"github.com/everts/codepatch/internal/patch"
+	"github.com/300Ech/codepatch/internal/config"
+	gitpkg "github.com/300Ech/codepatch/internal/git"
+	"github.com/300Ech/codepatch/internal/patch"
 	"github.com/spf13/cobra"
 )
 

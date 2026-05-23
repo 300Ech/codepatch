@@ -1,4 +1,4 @@
-module github.com/everts/codepatch
+module github.com/300Ech/codepatch
 
 go 1.22
 
