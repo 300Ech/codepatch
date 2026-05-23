@@ -2,9 +2,28 @@ Investigation rules for codepatch workflow.
 
 Use investigation mode when the user asks to debug, investigate, analyze, trace, or understand a bug before changing code.
 
-Do not generate a patch by default in investigation mode.
-Do not apply anything.
-Do not directly edit files.
+This skill is patch-producer-only.
+
+Output mode:
+- Use compact mode by default.
+- Do not narrate command execution, file exploration, branch inspection, intentions, future actions, or reasoning steps.
+- Output only the investigation result, report path, confirmed-files path, likely cause, suspicious areas, missing context, important warnings, and critical blockers.
+- Use verbose output only when the user explicitly asks for it.
+
+Allowed:
+- inspect/read files if available
+- generate `.codepatch/ai-generated/YYYYMMDD-HHMMSS-investigation.txt`
+- generate `.codepatch/ai-generated/YYYYMMDD-HHMMSS-confirmed-files.txt`
+- provide compact summary
+
+Forbidden:
+- generate patch unless user asks
+- apply patch
+- run codepatch
+- run git apply
+- run Gradle/build/test/verification
+- edit source files
+- write outside `.codepatch/ai-generated/`
 
 Investigation output location:
 - Resolve the repository root first.
@@ -14,40 +33,27 @@ Investigation output location:
 
 Report format:
 
-Investigation:
-- likely runtime flow
-- suspicious files
-- possible failure points
-- missing context
-- recommended files for patch generation
+Investigation completed.
+
+Likely cause:
+- one or more likely causes
 
 Confirmed files:
 - one file path per line
 
-Next step:
-- Run `codepatch context --files <confirmed files>`.
-- Or ask the AI to generate a patch using those confirmed files.
+Suspicious areas:
+- one or more risky areas
 
-If command execution is available, create:
+Missing context:
+- only include when needed
 
-`.codepatch/ai-generated/YYYYMMDD-HHMMSS-confirmed-files.txt`
+Compact response:
 
-Format:
+Investigation saved:
+`.codepatch/ai-generated/<timestamp>-investigation.txt`
 
-# Edit this list before generating patch context.
-# One file path per line.
+Confirmed files:
+`.codepatch/ai-generated/<timestamp>-confirmed-files.txt`
 
-path/to/FileOne.kt
-path/to/FileTwo.kt
-
-Investigation behavior:
-- Analyze likely cause first.
-- Identify the most suspicious files and flow gaps.
-- Ask for missing context if needed.
-- Prefer small, surgical fixes later.
-- Only suggest a patch if confidence is high.
-- If suggesting files for patching, output them under "Confirmed files".
-
-Do not use "return diff only" in investigation mode.
-Investigation mode is diagnostic, not patching.
-Investigation artifacts under `.codepatch/` must not block later `codepatch apply`.
+Next:
+Generate patch.

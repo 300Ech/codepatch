@@ -11,21 +11,35 @@ Expected AI behavior:
 - Ask for missing context if needed.
 - Save investigation report to `.codepatch/ai-generated/YYYYMMDD-HHMMSS-investigation.txt` if possible.
 - Save confirmed files to `.codepatch/ai-generated/YYYYMMDD-HHMMSS-confirmed-files.txt` if possible.
+- Do not generate a patch.
+- Do not apply.
+- Do not verify.
+- Respond in compact mode.
 
 Expected report sections:
 
-Investigation:
-- likely flow
-- suspicious files
-- possible failure points
-- missing context
-- recommended files for patch generation
+Investigation completed.
+
+Likely cause:
+- QuickCall ringtone is blocked while the app is backgrounded.
 
 Confirmed files:
 - glyphMeetings/src/main/java/com/app/quickcall/QuickCallRingtoneManager.kt
 - glyphMeetings/src/main/java/com/app/quickcall/IncomingCallService.kt
 - glyphMeetings/src/main/java/com/app/quickcall/QuickCallNotificationBuilder.kt
 
-Next step:
-Run:
-codepatch context --files glyphMeetings/src/main/java/com/app/quickcall/QuickCallRingtoneManager.kt glyphMeetings/src/main/java/com/app/quickcall/IncomingCallService.kt glyphMeetings/src/main/java/com/app/quickcall/QuickCallNotificationBuilder.kt
+Suspicious areas:
+- notification channel importance
+- background service start path
+- ringtone permission/state handling
+
+Expected user-facing response:
+
+Investigation saved:
+.codepatch/ai-generated/YYYYMMDD-HHMMSS-investigation.txt
+
+Confirmed files:
+.codepatch/ai-generated/YYYYMMDD-HHMMSS-confirmed-files.txt
+
+Next:
+Generate patch.

@@ -271,10 +271,13 @@ This repository also includes `codepatch-skill/`, a provider-agnostic instructio
 
 Use it when you want an AI assistant to follow the codepatch workflow:
 
-- do not edit files directly by default
+- never edit source files
 - generate a unified git diff first
 - save the diff under `.codepatch/ai-generated/`
-- only run `codepatch apply <patch-file>` when explicitly requested
+- never run `codepatch apply`
+- never run `codepatch verify`
+- never run Gradle/build/test commands
+- tell the user which command to run manually
 - use investigation mode for low-confidence bug reports
 
 The skill can be used with ChatGPT, Gemini, Claude, Codex, Cursor, Copilot Chat, or any assistant that supports custom instructions, project rules, or skills.
@@ -307,17 +310,18 @@ cp -R codepatch-skill/* ~/.codex/skills/codepatch-skill/
 cat > ~/.codex/skills/codepatch-skill/SKILL.md <<'EOF'
 ---
 name: codepatch-skill
-description: Use when the user asks for source-code changes but wants the AI to generate reviewable unified git diffs instead of directly editing files. Also use for investigation-first bug analysis with codepatch.
+description: Use when the user asks for source-code changes but wants the AI to generate reviewable unified git diffs without editing source files, applying patches, or running verification.
 ---
 
 # codepatch-skill
 
-Follow the codepatch workflow.
+Follow the patch-producer-only codepatch workflow.
 
 Read `skill.txt` first.
 
 When the user says "Use codepatch workflow", read:
 - `intent-router.txt`
+- `output-mode-rules.txt`
 
 For patch generation tasks, also read:
 - `patch-generation-rules.txt`
@@ -326,13 +330,14 @@ For investigation/debugging tasks, also read:
 - `investigation-rules.txt`
 
 Default behavior:
-- Do not directly edit files.
-- Generate a unified git diff.
-- Save patches under `.codepatch/ai-generated/` when file writing is available.
-- Only run `codepatch apply <patch-file>` if the user explicitly asks to apply it.
-- If apply is requested and no patch exists, generate from latest confirmed files first, then apply.
-- Never call AI APIs.
-- Never auto-apply fixes during investigation mode.
+- Use compact output mode.
+- Write only `.codepatch/ai-generated/` artifacts.
+- Do not edit source files.
+- Do not apply patches.
+- Do not run `git apply`.
+- Do not run `codepatch apply`.
+- Do not run `codepatch verify`.
+- Do not run Gradle/build/test commands.
 EOF
 ```
 
@@ -368,6 +373,8 @@ Safety behavior:
 - creates a safety branch named `codepatch/apply-YYYYMMDD-HHMMSS` unless `--no-branch` is used
 - applies with `git apply --3way`
 - prints changed files and diff stats
+
+`apply` does not run project verification. `git apply --check` is only patch validation. Run `codepatch verify` separately when you want project checks.
 
 Use `--show-diff` to print the full diff after applying.
 
@@ -511,6 +518,14 @@ investigation:
 
 apply:
   allow_codepatch_dirty: true
+
+skill:
+  mode: patch-producer-only
+  auto_apply: false
+  auto_verify: false
+  allow_shell_apply: false
+  allow_shell_verify: false
+  allow_source_edits: false
 
 metrics:
   enabled: true

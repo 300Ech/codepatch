@@ -56,6 +56,14 @@ investigation:
       - wake lock
       - telecom
 
+skill:
+  mode: patch-producer-only
+  auto_apply: false
+  auto_verify: false
+  allow_shell_apply: false
+  allow_shell_verify: false
+  allow_source_edits: false
+
 metrics:
   enabled: true
   print_summary: true

@@ -61,6 +61,12 @@ func TestLoadUsesDefaultsWhenConfigMissing(t *testing.T) {
 	if !cfg.Apply.AllowCodepatchDirty {
 		t.Fatal("expected apply.allow_codepatch_dirty default enabled")
 	}
+	if cfg.Skill.Mode != "patch-producer-only" {
+		t.Fatalf("Skill.Mode = %q, want patch-producer-only", cfg.Skill.Mode)
+	}
+	if cfg.Skill.AutoApply || cfg.Skill.AutoVerify || cfg.Skill.AllowShellApply || cfg.Skill.AllowShellVerify || cfg.Skill.AllowSourceEdits {
+		t.Fatalf("expected skill automation defaults disabled: %#v", cfg.Skill)
+	}
 	if !cfg.Metrics.Enabled || !cfg.Metrics.PrintSummary || !cfg.Metrics.HistoryEnabled {
 		t.Fatalf("expected metrics defaults enabled: %#v", cfg.Metrics)
 	}
@@ -69,6 +75,21 @@ func TestLoadUsesDefaultsWhenConfigMissing(t *testing.T) {
 	}
 	if len(cfg.Ignore) != len(def.Ignore) {
 		t.Fatalf("Ignore length = %d, want %d", len(cfg.Ignore), len(def.Ignore))
+	}
+}
+
+func TestLoadAllowsSkillConfig(t *testing.T) {
+	root := t.TempDir()
+	data := []byte("skill:\n  mode: patch-producer-only\n  auto_apply: false\n  auto_verify: false\n  allow_shell_apply: false\n  allow_shell_verify: false\n  allow_source_edits: false\n")
+	if err := os.WriteFile(filepath.Join(root, FileName), data, 0o644); err != nil {
+		t.Fatal(err)
+	}
+	cfg, err := Load(root)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if cfg.Skill.Mode != "patch-producer-only" || cfg.Skill.AutoApply || cfg.Skill.AutoVerify || cfg.Skill.AllowShellApply || cfg.Skill.AllowShellVerify || cfg.Skill.AllowSourceEdits {
+		t.Fatalf("expected skill config to load: %#v", cfg.Skill)
 	}
 }
 

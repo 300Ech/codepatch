@@ -4,8 +4,11 @@ Verify it.
 
 Expected skill behavior:
 - Detect verify intent.
-- Run:
-  codepatch verify --ai-report
-- If verification succeeds, report success.
-- If verification fails, point to the generated ai-report.
-- Do not automatically generate or apply fixes.
+- Do not run `codepatch verify`.
+- Do not run Gradle/build/test/compile commands.
+- Respond with the manual verify command.
+
+Expected user-facing response:
+
+Run manually:
+codepatch verify --ai-report

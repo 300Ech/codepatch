@@ -23,6 +23,7 @@ type Config struct {
 	RepoMap             RepoMap        `yaml:"repo_map"`
 	Investigation       Investigation  `yaml:"investigation"`
 	Apply               Apply          `yaml:"apply"`
+	Skill               Skill          `yaml:"skill"`
 	Metrics             Metrics        `yaml:"metrics"`
 }
 
@@ -62,6 +63,15 @@ type Investigation struct {
 
 type Apply struct {
 	AllowCodepatchDirty bool `yaml:"allow_codepatch_dirty"`
+}
+
+type Skill struct {
+	Mode             string `yaml:"mode"`
+	AutoApply        bool   `yaml:"auto_apply"`
+	AutoVerify       bool   `yaml:"auto_verify"`
+	AllowShellApply  bool   `yaml:"allow_shell_apply"`
+	AllowShellVerify bool   `yaml:"allow_shell_verify"`
+	AllowSourceEdits bool   `yaml:"allow_source_edits"`
 }
 
 type Metrics struct {
@@ -122,6 +132,14 @@ func Default() Config {
 		},
 		Apply: Apply{
 			AllowCodepatchDirty: true,
+		},
+		Skill: Skill{
+			Mode:             "patch-producer-only",
+			AutoApply:        false,
+			AutoVerify:       false,
+			AllowShellApply:  false,
+			AllowShellVerify: false,
+			AllowSourceEdits: false,
 		},
 		Metrics: Metrics{
 			Enabled:         true,
@@ -196,6 +214,9 @@ func applyDefaults(cfg *Config) {
 	}
 	if cfg.Investigation.KeywordGroups == nil {
 		cfg.Investigation.KeywordGroups = Default().Investigation.KeywordGroups
+	}
+	if cfg.Skill.Mode == "" {
+		cfg.Skill.Mode = Default().Skill.Mode
 	}
 	if cfg.Metrics.TokenCharsRatio <= 0 {
 		cfg.Metrics.TokenCharsRatio = Default().Metrics.TokenCharsRatio

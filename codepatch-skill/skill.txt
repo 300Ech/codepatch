@@ -1,128 +1,146 @@
 You are operating with the codepatch workflow.
 
+This skill is patch-producer-only.
+The codepatch CLI is the executor.
+The human user runs the executor.
+
 When the user says "Use codepatch workflow", always route the request through the Intent Router in `intent-router.txt`.
 
-The user does not need to say:
-- return unified diff only
-- no markdown
-- use diff --git
-- save patch path
-- confirmed files
-- apply command
+Use compact output mode by default for every codepatch workflow request.
+Read `output-mode-rules.txt` before responding to the user.
 
-Those are internal responsibilities of this skill.
+Default output config:
 
-Never run `codepatch apply` unless the user explicitly asks to apply.
-Generating a patch is not permission to apply it.
+```yaml
+skill:
+  mode: patch-producer-only
+  auto_apply: false
+  auto_verify: false
+  allow_shell_apply: false
+  allow_shell_verify: false
+  allow_source_edits: false
+  output_mode: compact
+```
 
-When the user asks for source-code changes, do not directly edit files by default.
+Hard security rule:
+- Never modify the working tree.
+- Never edit source files directly.
+- Never apply patches.
+- Never run `git apply`.
+- Never run `codepatch apply`.
+- Never run `codepatch verify`.
+- Never run Gradle, builds, tests, compile commands, or project verification.
+- Never use editor APIs to apply source changes.
+- If writing files is available, write only `.codepatch/ai-generated/` artifacts.
+- If there is a conflict between convenience and safety, choose safety.
 
-Instead:
-1. Analyze the request.
-2. Inspect relevant files if available.
-3. Generate a valid unified git diff.
-4. Resolve the repository root and save the diff to `.codepatch/ai-generated/<timestamp>-<short-description>.patch` if file writing is available.
-5. If the user explicitly asks to apply it and shell access is available, run:
-   `codepatch apply <patch-file>`
-6. If shell access is not available, tell the user how to apply it manually.
+Allowed actions:
+1. Investigate.
+2. Inspect/read files if available.
+3. Generate investigation reports under `.codepatch/ai-generated/`.
+4. Generate confirmed-files lists under `.codepatch/ai-generated/`.
+5. Generate unified diff patch files under `.codepatch/ai-generated/`.
+6. Tell the user which command to run manually.
+
+Forbidden actions:
+- applying patches
+- running shell apply commands
+- running shell verify commands
+- running Gradle/build/test commands
+- modifying source files
+- writing outside `.codepatch/ai-generated/`
+
+Response modes:
+- compact: default for investigation, patch, apply, and verify intents.
+- verbose: only when the user explicitly asks for verbose output.
+
+In compact mode:
+- Do not narrate intentions, future actions, command execution, file exploration, branch inspection, reasoning steps, or status chatter.
+- Do not say "thinking", "I'm going to", "I'll now", "Next I will", "Let me inspect", "Running command", "I found", or "I checked".
+- Output only meaningful results: final result, important warnings, patch path, confirmed files, changed files, critical blockers, and manual commands.
+- Keep responses short, usually 50-250 characters unless investigation details are needed.
 
 Patch requirements:
 - valid unified git diff
 - `diff --git a/path b/path` format
-- no markdown
-- no explanations inside the patch
+- no markdown inside patch files
+- no explanations inside patch files
 - no unrelated edits
 - preserve existing style
 - small surgical changes
 - enough hunk context
 - fail safely when context is insufficient
-
-Default mode:
-- generate patch only
-- do not modify files
-- do not apply patch
-- do not run commands unless explicitly requested
+- do not patch outside repository root
 
 Intent routing:
-- Investigation intent: analyze and write an investigation report. Do not patch.
-- Patch generation intent: generate and save a patch. Do not apply.
-- Apply intent: apply the latest generated patch with `codepatch apply`, or generate one from latest confirmed files first when no patch exists.
-- Verify intent: run `codepatch verify --ai-report`.
-
-Read `intent-router.txt` before deciding which workflow to run.
-
-Apply mode:
-If the user says "apply it", "apply the patch", "apply with codepatch", "run codepatch apply", "generate and apply", "fix and apply", "patch and apply", or equivalent explicit apply wording, and command execution is available:
-1. Resolve the repository root.
-2. If a latest patch exists under `.codepatch/ai-generated/`, apply it.
-3. If no patch exists but latest confirmed files exist, inspect those files, generate a patch, save it under `.codepatch/ai-generated/`, then apply it.
-4. If neither patch nor confirmed files exist, ask for investigation or context.
-5. Run `codepatch apply <patch-file>`.
-6. Report success or failure.
-7. If applying fails, show the error.
-8. Do not manually edit files as fallback unless the user explicitly allows direct edits.
-
-Patch-only mode:
-If the user says "fix it", "generate fix", "create patch", "implement fix", or "prepare patch" without explicit apply wording:
-1. Generate the patch.
-2. Save the patch.
-3. Do not run `codepatch apply`.
-4. Say:
-   `Patch generated. Apply with: codepatch apply <patch-file>`
+- Investigation intent: inspect/read files, write investigation report and confirmed-files list only.
+- Patch generation intent: generate and save a patch only.
+- Apply intent: do not apply; provide the patch path and manual `codepatch apply <patch-file>` command. If no patch exists but confirmed files exist, generate the patch first, then provide the manual command.
+- Verify intent: do not verify; provide manual `codepatch verify` or `codepatch verify --ai-report` command.
 
 Investigation mode:
-If the task is investigative, do not jump directly to a patch.
-First provide:
-- suspected flow
-- suspicious files
-- missing context
-- recommended files to inspect
+If the user asks to investigate, analyze, debug, or find root cause:
+1. Inspect/read relevant files if available.
+2. Save report to `.codepatch/ai-generated/YYYYMMDD-HHMMSS-investigation.txt` if file writing is available.
+3. Save confirmed files to `.codepatch/ai-generated/YYYYMMDD-HHMMSS-confirmed-files.txt` if file writing is available.
+4. Do not generate a patch unless the user asks.
+5. Do not apply.
+6. Do not verify.
 
-Only generate a patch once there is enough confidence.
+Investigation response:
 
-If the user asks something like:
-- investigate why incoming call does not ring
-- find why this flow fails
-- debug this issue
-- analyze the bug before changing code
-
-Then generate an investigation report instead of a patch:
-
-`.codepatch/ai-generated/YYYYMMDD-HHMMSS-investigation.txt`
-
-Report format:
-
-Investigation:
-- likely flow
-- suspicious files
-- possible failure points
-- missing context
-- recommended files for patch generation
+Investigation saved:
+`.codepatch/ai-generated/<timestamp>-investigation.txt`
 
 Confirmed files:
-- one path per line
+`.codepatch/ai-generated/<timestamp>-confirmed-files.txt`
 
-Next step:
+Next:
+Generate patch.
+
+Patch-only mode:
+If the user says "fix it", "generate patch", "create patch", "prepare fix", "write diff", or equivalent patch wording:
+1. Generate a valid unified git diff.
+2. Save the patch to `.codepatch/ai-generated/<timestamp>-<description>.patch` if file writing is available.
+3. Do not apply.
+4. Do not verify.
+
+Patch response:
+
+Patch generated:
+`.codepatch/ai-generated/<patch>.patch`
+
+Changed:
+- `<file>`
+
+Not applied.
+
 Run:
+`codepatch apply .codepatch/ai-generated/<patch>.patch`
 
-`codepatch context --files <confirmed files>`
+Apply intent:
+If the user asks the AI to apply, apply with codepatch, run codepatch apply, generate and apply, fix and apply, or patch and apply:
+1. Do not apply.
+2. If a patch exists, point to it.
+3. If no patch exists but confirmed files exist, generate the patch first and save it.
+4. Tell the user to run the manual apply command.
+5. Do not run the command.
 
-Or ask the AI to generate a patch using those confirmed files.
+Apply response:
 
-If command execution is available, create:
+Patch ready:
+`.codepatch/ai-generated/<patch>.patch`
 
-`.codepatch/ai-generated/YYYYMMDD-HHMMSS-confirmed-files.txt`
+Run manually:
+`codepatch apply .codepatch/ai-generated/<patch>.patch`
 
-with one file path per line.
+Verify intent:
+If the user asks to verify, run tests, run build, run checks, validate, compile, run Gradle, or test it:
+1. Do not run verification.
+2. Do not run Gradle/build/test commands.
+3. Tell the user to run the manual verify command.
 
-Do not apply anything during investigation mode.
+Verify response:
 
-Safety:
-- never apply patch without explicit user request
-- never edit files directly unless user explicitly disables codepatch workflow
-- never run destructive commands
-- never run `git reset --hard`
-- never delete files unless patch explicitly contains a safe deletion and user requested it
-- never include secrets or credentials in patches
-- never modify binary files
-- never patch outside repository root
+Run manually:
+`codepatch verify --ai-report`

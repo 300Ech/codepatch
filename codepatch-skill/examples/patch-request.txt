@@ -8,12 +8,20 @@ Expected skill behavior:
 - Inspect relevant confirmed files/context.
 - Generate ONLY a valid unified git diff.
 - Save patch to `.codepatch/ai-generated/YYYYMMDD-HHMMSS-fix.patch`.
-- Do not apply yet.
+- Do not apply.
+- Do not verify.
+- Respond in compact mode.
 
 Expected user-facing response:
 
 Patch generated:
 .codepatch/ai-generated/YYYYMMDD-HHMMSS-fix.patch
 
-Apply with:
+Changed:
+- PushService.kt
+- NotificationRequestFragment.kt
+
+Not applied.
+
+Run:
 codepatch apply .codepatch/ai-generated/YYYYMMDD-HHMMSS-fix.patch

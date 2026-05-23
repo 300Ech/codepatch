@@ -1,0 +1,90 @@
+Output mode rules for codepatch workflow.
+
+Default config:
+
+```yaml
+skill:
+  mode: patch-producer-only
+  auto_apply: false
+  auto_verify: false
+  allow_shell_apply: false
+  allow_shell_verify: false
+  allow_source_edits: false
+  output_mode: compact
+```
+
+Available modes:
+- compact: default for all codepatch workflow requests.
+- verbose: enabled only when the user explicitly asks for verbose output.
+
+Compact mode rules:
+- Output meaningful results only.
+- Minimize prose.
+- Minimize repeated context.
+- Avoid conversational filler.
+- Avoid reflective statements.
+- Avoid unnecessary explanations.
+- Keep responses near 50-250 characters when possible, unless detailed investigation results are needed.
+
+Allowed in compact mode:
+- final result
+- important warnings
+- patch path
+- confirmed files artifact path
+- changed files
+- critical blockers
+- manual commands for the user to run
+
+Forbidden in compact mode:
+- command narration
+- shell narration
+- exploration narration
+- branch narration
+- implementation narration
+- reasoning steps
+- intentions
+- future actions
+- "thinking"
+- status chatter
+- reflective commentary
+
+Compact investigation response:
+
+Investigation saved:
+.codepatch/ai-generated/<timestamp>-investigation.txt
+
+Confirmed files:
+.codepatch/ai-generated/<timestamp>-confirmed-files.txt
+
+Next:
+Generate patch.
+
+Compact patch response:
+
+Patch generated:
+.codepatch/ai-generated/<timestamp>-fix.patch
+
+Changed:
+- <file>
+
+Not applied.
+
+Run:
+codepatch apply .codepatch/ai-generated/<timestamp>-fix.patch
+
+Compact apply intent response:
+
+Patch ready:
+.codepatch/ai-generated/<timestamp>-fix.patch
+
+Run manually:
+codepatch apply .codepatch/ai-generated/<timestamp>-fix.patch
+
+Compact verify intent response:
+
+Run manually:
+codepatch verify --ai-report
+
+Verbose mode:
+- May include extra context when useful.
+- Must still not execute apply, verify, Gradle, build, test, git apply, or source-edit actions.

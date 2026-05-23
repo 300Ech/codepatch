@@ -47,6 +47,23 @@ func TestApplyRefusesDirtySourceFiles(t *testing.T) {
 	}
 }
 
+func TestApplyDoesNotRunVerifyByDefault(t *testing.T) {
+	root := initGitRepo(t)
+	writeTestFile(t, root, ".codepatch.yml", "verify:\n  - sh -c 'echo verified > verified.txt'\n")
+	writeTestFile(t, root, "app.txt", "one\n")
+	runGit(t, root, "add", ".")
+	runGit(t, root, "-c", "user.name=Test", "-c", "user.email=test@example.com", "commit", "-m", "initial")
+	patchPath := createPatch(t, root, "app.txt", "two\n")
+
+	err := runCLIInDir(root, "apply", patchPath, "--no-branch", "--no-metrics-summary")
+	if err != nil {
+		t.Fatalf("apply failed: %v", err)
+	}
+	if _, err := os.Stat(filepath.Join(root, "verified.txt")); !os.IsNotExist(err) {
+		t.Fatalf("apply ran verification unexpectedly, stat err=%v", err)
+	}
+}
+
 func TestDirtyPathsFromPorcelain(t *testing.T) {
 	got := dirtyPathsFromPorcelain("?? .codepatch/ai-generated/a.patch\n M app/src/Main.kt\nR  old.txt -> new.txt\n")
 	want := []string{".codepatch/ai-generated/a.patch", "app/src/Main.kt", "old.txt", "new.txt"}
