@@ -10,7 +10,8 @@ import (
 
 func TestStoreWritesPatchUnderRepoRootAIGenerated(t *testing.T) {
 	root := t.TempDir()
-	stored, err := Store(root, []byte("diff --git a/a.txt b/a.txt\n"), time.Date(2026, 5, 23, 12, 0, 0, 0, time.UTC), "")
+	now := time.Date(2026, 5, 23, 12, 0, 0, 0, time.UTC)
+	stored, err := Store(root, []byte("diff --git a/a.txt b/a.txt\n"), now, "", NewMetadata(root, "feature/foo", now))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -20,6 +21,16 @@ func TestStoreWritesPatchUnderRepoRootAIGenerated(t *testing.T) {
 	}
 	if strings.Contains(stored, filepath.Join("nested", ".codepatch")) {
 		t.Fatalf("stored path should not use nested .codepatch: %q", stored)
+	}
+	metadata, ok, err := ReadMetadata(stored)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !ok {
+		t.Fatal("expected patch metadata")
+	}
+	if metadata.RepoRoot != root || metadata.RepoName != filepath.Base(root) || metadata.GitBranch != "feature/foo" {
+		t.Fatalf("metadata = %+v", metadata)
 	}
 }
 
@@ -33,7 +44,8 @@ func TestStoreDoesNotDuplicateExistingAIGeneratedPatch(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	stored, err := Store(root, []byte("diff --git a/a.txt b/a.txt\n"), time.Now(), input)
+	now := time.Now()
+	stored, err := Store(root, []byte("diff --git a/a.txt b/a.txt\n"), now, input, NewMetadata(root, "main", now))
 	if err != nil {
 		t.Fatal(err)
 	}

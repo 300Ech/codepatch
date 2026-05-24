@@ -2,22 +2,23 @@
 
 `codepatch-skill` is a portable instruction package for AI coding assistants.
 
-It makes the assistant a patch producer only:
+It makes the assistant patch-first and compact:
 
 - generates investigation artifacts
 - generates confirmed-files lists
 - generates unified diff patch files
-- tells the human which command to run manually
+- applies through `codepatch apply` only when the user explicitly asks
+- verifies through `codepatch verify` only when the user explicitly asks
 
-The skill does not apply patches.
-The skill does not run builds/tests.
+The skill does not apply during patch generation.
+The skill does not run raw builds/tests.
 The skill does not edit source files.
 
-The codepatch CLI is the executor. The human runs the executor.
+The codepatch CLI is the only executor.
 
 ## Why This Exists
 
-Patch-producer-only behavior keeps the user in control:
+Patch-first behavior keeps the user in control:
 
 - lower token usage
 - safer review flow
@@ -49,7 +50,7 @@ codepatch-skill/
 
 ```yaml
 skill:
-  mode: patch-producer-only
+  mode: patch-first
   auto_apply: false
   auto_verify: false
   allow_shell_apply: false
@@ -70,12 +71,11 @@ Safe defaults:
 
 The AI must never:
 
-- modify the working tree
+- modify the working tree directly
 - edit source files directly
-- apply patches
 - run `git apply`
-- run `codepatch apply`
-- run `codepatch verify`
+- run `codepatch apply` without explicit apply intent
+- run `codepatch verify` without explicit verify intent
 - run Gradle/build/test/compile commands
 - write outside `.codepatch/ai-generated/`
 
@@ -86,7 +86,8 @@ The AI may only:
 - generate investigation reports
 - generate confirmed-files lists
 - generate unified diff patch files
-- tell the user which command to run manually
+- run `codepatch apply` only for explicit apply intent
+- run `codepatch verify` only for explicit verify intent
 
 ## Manual Flow
 
@@ -103,26 +104,13 @@ AI:
 Patch generated:
 .codepatch/ai-generated/fix.patch
 
-Changed:
-- PushService.kt
-
 Not applied.
 
 Run:
 codepatch apply .codepatch/ai-generated/fix.patch
 ```
 
-User manually runs:
-
-```bash
-codepatch apply .codepatch/ai-generated/fix.patch
-```
-
-Then:
-
-```bash
-codepatch verify
-```
+Apply and verify still require explicit user requests.
 
 ## Intent Behavior
 
@@ -150,6 +138,9 @@ Compact output:
 Investigation saved:
 .codepatch/ai-generated/20260523-investigation.txt
 
+Likely cause:
+- Background call handling is not started from the push path.
+
 Confirmed files:
 .codepatch/ai-generated/20260523-confirmed-files.txt
 
@@ -163,8 +154,9 @@ Allowed:
 
 - generate unified git diff
 - save patch to `.codepatch/ai-generated/<timestamp>-<description>.patch`
+- save patch metadata to `.codepatch/ai-generated/<timestamp>-<description>.patch.json`
 - provide compact summary
-- tell user the manual apply command
+- tell user the apply command
 
 Forbidden:
 
@@ -180,10 +172,6 @@ Compact output:
 Patch generated:
 .codepatch/ai-generated/20260523-fix.patch
 
-Changed:
-- PushService.kt
-- NotificationRequestFragment.kt
-
 Not applied.
 
 Run:
@@ -192,33 +180,34 @@ codepatch apply .codepatch/ai-generated/20260523-fix.patch
 
 ### Apply Intent
 
-If the user says "apply it", "apply with codepatch", or "run codepatch apply", the AI does not apply.
+If the user says "apply it", "apply with codepatch", or "run codepatch apply", run apply only through `codepatch apply`.
 
 If no patch exists but confirmed files exist:
 
 - generate patch first
 - save it under `.codepatch/ai-generated/`
-- tell the user the manual command
+- run apply only after the patch exists
 
 Compact output:
 
 ```text
-Patch ready:
+Applied:
 .codepatch/ai-generated/20260523-fix.patch
 
-Run manually:
-codepatch apply .codepatch/ai-generated/20260523-fix.patch
+Changed:
+- PushService.kt
+- NotificationRequestFragment.kt
 ```
 
 ### Verify Intent
 
-If the user says "verify", "run tests", "run build", "run checks", "compile", or "run gradle", the AI does not verify.
+If the user says "verify", "run tests", "run build", "run checks", "compile", or "run gradle", run verification only through `codepatch verify`.
 
 Compact output:
 
 ```text
-Run manually:
-codepatch verify --ai-report
+Verification:
+passed
 ```
 
 ## Install In Codex
@@ -231,12 +220,12 @@ cp -R codepatch-skill/* ~/.codex/skills/codepatch-skill/
 cat > ~/.codex/skills/codepatch-skill/SKILL.md <<'EOF'
 ---
 name: codepatch-skill
-description: Use when the user asks for source-code changes but wants the AI to generate reviewable unified git diffs without editing source files, applying patches, or running verification.
+description: Use when the user asks for source-code changes but wants compact codepatch artifacts, controlled apply, and controlled verification without direct source edits or raw build commands.
 ---
 
 # codepatch-skill
 
-Follow the patch-producer-only codepatch workflow.
+Follow the compact codepatch workflow.
 
 Read `skill.txt` first.
 
@@ -254,10 +243,9 @@ Default behavior:
 - Use compact output mode.
 - Write only `.codepatch/ai-generated/` artifacts.
 - Do not edit source files.
-- Do not apply patches.
 - Do not run `git apply`.
-- Do not run `codepatch apply`.
-- Do not run `codepatch verify`.
+- Do not run `codepatch apply` unless the user explicitly asks to apply.
+- Do not run `codepatch verify` unless the user explicitly asks to verify.
 - Do not run Gradle/build/test commands.
 EOF
 ```

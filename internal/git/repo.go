@@ -21,6 +21,22 @@ func (Runner) Root() (string, error) {
 	return strings.TrimSpace(out), nil
 }
 
+func (Runner) RootAt(dir string) (string, error) {
+	out, err := runGit(dir, "rev-parse", "--show-toplevel")
+	if err != nil {
+		return "", fmt.Errorf("%s is not inside a git repository", dir)
+	}
+	return strings.TrimSpace(out), nil
+}
+
+func (Runner) Branch(root string) (string, error) {
+	out, err := runGit(root, "rev-parse", "--abbrev-ref", "HEAD")
+	if err != nil {
+		return "", err
+	}
+	return strings.TrimSpace(out), nil
+}
+
 func (Runner) IsClean(root string) (bool, error) {
 	out, err := runGit(root, "status", "--porcelain")
 	if err != nil {

@@ -22,6 +22,7 @@ func newApplyCommand() *cobra.Command {
 	var allowDirty bool
 	var noBranch bool
 	var showDiff bool
+	var repoOverride string
 
 	cmd := &cobra.Command{
 		Use:   "apply [patch-file]",
@@ -40,7 +41,11 @@ func newApplyCommand() *cobra.Command {
 		},
 		RunE: func(cmd *cobra.Command, args []string) error {
 			git := gitpkg.NewRunner()
-			root, err := resolveRepoRoot()
+			currentRoot, err := resolveRepoRoot()
+			if err != nil {
+				currentRoot = ""
+			}
+			root, err := resolveApplyRepoRoot(git, currentRoot, args, fromClipboard, repoOverride)
 			if err != nil {
 				return err
 			}
@@ -54,10 +59,7 @@ func newApplyCommand() *cobra.Command {
 			}
 			dirtyPaths := dirtyPathsFromPorcelain(status)
 			if len(dirtyPaths) > 0 && !allowDirty {
-				if cfg.Apply.AllowCodepatchDirty && artifacts.OnlyCodepatchPaths(dirtyPaths) {
-					fmt.Println("Working tree has only codepatch artifacts; continuing.")
-					fmt.Println()
-				} else {
+				if !cfg.Apply.AllowCodepatchDirty || !artifacts.OnlyCodepatchPaths(dirtyPaths) {
 					return fmt.Errorf("working tree has uncommitted source changes; use --allow-dirty to override")
 				}
 			}
@@ -73,7 +75,9 @@ func newApplyCommand() *cobra.Command {
 			insertions, deletions := metrics.CountInsertionsDeletions(string(data))
 			record.Insertions = insertions
 			record.Deletions = deletions
-			stored, err := patch.Store(root, data, time.Now(), patchInputPath(root, args, fromClipboard))
+			now := time.Now()
+			branch, _ := git.Branch(root)
+			stored, err := patch.Store(root, data, now, patchInputPath(root, args, fromClipboard), patch.NewMetadata(root, branch, now))
 			if err != nil {
 				return err
 			}
@@ -106,9 +110,8 @@ func newApplyCommand() *cobra.Command {
 				return fmt.Errorf("patch validation failed")
 			}
 
-			branch := ""
 			if !noBranch {
-				branch = "codepatch/apply-" + time.Now().Format("20060102-150405")
+				branch := "codepatch/apply-" + time.Now().Format("20060102-150405")
 				if err := git.CreateBranch(root, branch); err != nil {
 					return err
 				}
@@ -131,23 +134,17 @@ func newApplyCommand() *cobra.Command {
 				return err
 			}
 			record.FilesChanged = metrics.CountChangedFiles(names)
-			stat, err := git.DiffStat(root)
-			if err != nil {
-				return err
+			fmt.Println("Applied:")
+			fmt.Println(relDisplayPath(root, stored))
+			fmt.Println("Changed:")
+			changed := nonEmptyLines(names)
+			for i, name := range changed {
+				if i >= 2 {
+					fmt.Printf("- +%d more\n", len(changed)-i)
+					break
+				}
+				fmt.Println("- " + name)
 			}
-
-			fmt.Println("Patch applied successfully.")
-			fmt.Println()
-			if branch != "" {
-				fmt.Println("Branch:")
-				fmt.Println(branch)
-				fmt.Println()
-			}
-			fmt.Println("Files changed:")
-			fmt.Print(names)
-			fmt.Println()
-			fmt.Println("Stats:")
-			fmt.Print(stat)
 
 			if showDiff {
 				diff, err := git.Diff(root)
@@ -167,7 +164,106 @@ func newApplyCommand() *cobra.Command {
 	cmd.Flags().BoolVar(&allowDirty, "allow-dirty", false, "Allow applying when the working tree has uncommitted changes")
 	cmd.Flags().BoolVar(&noBranch, "no-branch", false, "Do not create a safety branch before applying")
 	cmd.Flags().BoolVar(&showDiff, "show-diff", false, "Show the full diff after applying")
+	cmd.Flags().StringVar(&repoOverride, "repo", "", "Apply in this repository instead of the current directory")
 	return cmd
+}
+
+func resolveApplyRepoRoot(git gitpkg.Runner, currentRoot string, args []string, fromClipboard bool, repoOverride string) (string, error) {
+	if repoOverride != "" {
+		return git.RootAt(repoOverride)
+	}
+	metadata, ok, err := readApplyMetadata(currentRoot, args, fromClipboard)
+	if err != nil {
+		return "", err
+	}
+	if !ok || strings.TrimSpace(metadata.RepoRoot) == "" {
+		if currentRoot == "" {
+			return "", fmt.Errorf("current directory is not inside a git repository")
+		}
+		return currentRoot, nil
+	}
+	targetRoot, err := git.RootAt(metadata.RepoRoot)
+	if err != nil {
+		return "", err
+	}
+	if strings.TrimSpace(metadata.RepoName) == "" {
+		metadata.RepoName = filepath.Base(targetRoot)
+	}
+	currentDirName := currentDirectoryName()
+	if currentRoot != "" {
+		currentDirName = filepath.Base(currentRoot)
+	}
+	if !samePath(currentRoot, targetRoot) {
+		fmt.Println("Patch target repo:")
+		fmt.Println(metadata.RepoName)
+		fmt.Println()
+		fmt.Println("Current directory:")
+		fmt.Println(currentDirName)
+		fmt.Println()
+		fmt.Println("Applying to target repo automatically.")
+		fmt.Println()
+	}
+	return targetRoot, nil
+}
+
+func readApplyMetadata(currentRoot string, args []string, fromClipboard bool) (patch.Metadata, bool, error) {
+	patchPath := metadataInputPath(currentRoot, args, fromClipboard)
+	if patchPath == "" {
+		return patch.Metadata{}, false, nil
+	}
+	return patch.ReadMetadata(patchPath)
+}
+
+func metadataInputPath(currentRoot string, args []string, fromClipboard bool) string {
+	if fromClipboard || len(args) == 0 {
+		return ""
+	}
+	path := args[0]
+	if filepath.IsAbs(path) {
+		return path
+	}
+	if _, err := os.Stat(path); err == nil {
+		abs, absErr := filepath.Abs(path)
+		if absErr == nil {
+			return abs
+		}
+		return path
+	}
+	if currentRoot != "" && artifacts.IsCodepatchPath(path) {
+		return filepath.Join(currentRoot, path)
+	}
+	return path
+}
+
+func samePath(left, right string) bool {
+	if left == "" || right == "" {
+		return false
+	}
+	leftAbs, leftErr := filepath.Abs(left)
+	rightAbs, rightErr := filepath.Abs(right)
+	if leftErr == nil {
+		left = leftAbs
+	}
+	if rightErr == nil {
+		right = rightAbs
+	}
+	leftClean, leftErr := filepath.EvalSymlinks(left)
+	rightClean, rightErr := filepath.EvalSymlinks(right)
+	if leftErr == nil {
+		left = leftClean
+	}
+	if rightErr == nil {
+		right = rightClean
+	}
+	return filepath.Clean(left) == filepath.Clean(right)
+}
+
+func currentDirectoryName() string {
+	wd, err := os.Getwd()
+	if err != nil {
+		return ""
+	}
+	return filepath.Base(wd)
 }
 
 func argsPatchPath(args []string, fromClipboard bool) string {

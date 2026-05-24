@@ -64,6 +64,84 @@ func TestApplyDoesNotRunVerifyByDefault(t *testing.T) {
 	}
 }
 
+func TestApplyOutputIsCompact(t *testing.T) {
+	root := initGitRepo(t)
+	writeTestFile(t, root, "app.txt", "one\n")
+	runGit(t, root, "add", ".")
+	runGit(t, root, "-c", "user.name=Test", "-c", "user.email=test@example.com", "commit", "-m", "initial")
+	patchPath := createPatch(t, root, "app.txt", "two\n")
+
+	out, err := runCLIInDirWithOutput(root, "apply", patchPath, "--no-branch", "--no-metrics-summary")
+	if err != nil {
+		t.Fatalf("apply failed: %v", err)
+	}
+	if !strings.HasPrefix(out, "Applied:\n.codepatch/ai-generated/") {
+		t.Fatalf("expected compact applied path, got:\n%s", out)
+	}
+	if !strings.Contains(out, "\nChanged:\n- app.txt\n") {
+		t.Fatalf("expected compact changed files, got:\n%s", out)
+	}
+	if strings.Contains(out, "Stats:") || strings.Contains(out, "Branch:") {
+		t.Fatalf("output is not compact:\n%s", out)
+	}
+}
+
+func TestApplyUsesPatchMetadataRepoRoot(t *testing.T) {
+	workspace := t.TempDir()
+	currentDir := filepath.Join(workspace, "sentriqs")
+	targetRoot := initGitRepoAt(t, filepath.Join(workspace, "sentriqs", "glyph-android"))
+	writeTestFile(t, targetRoot, "app.txt", "one\n")
+	runGit(t, targetRoot, "add", ".")
+	runGit(t, targetRoot, "-c", "user.name=Test", "-c", "user.email=test@example.com", "commit", "-m", "initial")
+	patchPath := createPatch(t, targetRoot, "app.txt", "two\n")
+	if err := os.WriteFile(patchPath+".json", []byte(`{
+  "repo_root": "`+strings.ReplaceAll(targetRoot, `\`, `\\`)+`",
+  "repo_name": "glyph-android",
+  "git_branch": "main",
+  "created_at": "2026-05-23T23:53:38Z"
+}
+`), 0o644); err != nil {
+		t.Fatal(err)
+	}
+
+	out, err := runCLIInDirWithOutput(currentDir, "apply", patchPath, "--no-branch", "--no-metrics-summary")
+	if err != nil {
+		t.Fatalf("apply failed: %v", err)
+	}
+	if !strings.Contains(out, "Patch target repo:\nglyph-android\n\nCurrent directory:\nsentriqs\n\nApplying to target repo automatically.") {
+		t.Fatalf("expected mismatch warning, got:\n%s", out)
+	}
+	data, err := os.ReadFile(filepath.Join(targetRoot, "app.txt"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if string(data) != "two\n" {
+		t.Fatalf("target app.txt = %q, want two", string(data))
+	}
+}
+
+func TestApplyRepoOverrideUsesTargetRepo(t *testing.T) {
+	workspace := t.TempDir()
+	currentDir := filepath.Join(workspace, "sentriqs")
+	targetRoot := initGitRepoAt(t, filepath.Join(workspace, "sentriqs", "glyph-android"))
+	writeTestFile(t, targetRoot, "app.txt", "one\n")
+	runGit(t, targetRoot, "add", ".")
+	runGit(t, targetRoot, "-c", "user.name=Test", "-c", "user.email=test@example.com", "commit", "-m", "initial")
+	patchPath := createPatch(t, targetRoot, "app.txt", "two\n")
+
+	err := runCLIInDir(currentDir, "apply", patchPath, "--repo", targetRoot, "--no-branch", "--no-metrics-summary")
+	if err != nil {
+		t.Fatalf("apply failed: %v", err)
+	}
+	data, err := os.ReadFile(filepath.Join(targetRoot, "app.txt"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if string(data) != "two\n" {
+		t.Fatalf("target app.txt = %q, want two", string(data))
+	}
+}
+
 func TestDirtyPathsFromPorcelain(t *testing.T) {
 	got := dirtyPathsFromPorcelain("?? .codepatch/ai-generated/a.patch\n M app/src/Main.kt\nR  old.txt -> new.txt\n")
 	want := []string{".codepatch/ai-generated/a.patch", "app/src/Main.kt", "old.txt", "new.txt"}
@@ -109,6 +187,15 @@ func TestReadPatchInputResolvesCodepatchPathFromRepoRoot(t *testing.T) {
 func initGitRepo(t *testing.T) string {
 	t.Helper()
 	root := t.TempDir()
+	runGit(t, root, "init")
+	return root
+}
+
+func initGitRepoAt(t *testing.T, root string) string {
+	t.Helper()
+	if err := os.MkdirAll(root, 0o755); err != nil {
+		t.Fatal(err)
+	}
 	runGit(t, root, "init")
 	return root
 }

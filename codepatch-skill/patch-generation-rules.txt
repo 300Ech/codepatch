@@ -6,10 +6,25 @@ Rules:
 - no prose
 - no unrelated refactors
 
-The AI must NEVER execute these commands directly:
+When saving a patch:
+- detect the nearest git repo root with `git rev-parse --show-toplevel`
+- save the patch under that repo's `.codepatch/ai-generated/`
+- save metadata next to it as `<patch>.json`
+
+Metadata format:
+```json
+{
+  "repo_root": "/absolute/path/to/repo",
+  "repo_name": "repo-directory-name",
+  "git_branch": "current-branch",
+  "created_at": "2026-05-23T23:53:38Z"
+}
+```
+
+The AI must NEVER execute these commands directly, except the codepatch executor commands when the user explicitly asks for that intent:
 - do not run `git apply`
-- do not run `codepatch apply`
-- do not run `codepatch verify`
+- do not run `codepatch apply` unless the user explicitly asks to apply
+- do not run `codepatch verify` unless the user explicitly asks to verify
 - do not run gradle/build/test/compile commands
 
 If confidence is low:
