@@ -46,9 +46,11 @@ type Snippet struct {
 }
 
 type Result struct {
-	SessionDir string
-	PromptPath string
-	Candidates []Candidate
+	SessionDir             string
+	PromptPath             string
+	InvestigationArtifact  string
+	ConfirmedFilesArtifact string
+	Candidates             []Candidate
 }
 
 var (
@@ -140,7 +142,8 @@ func Build(opts Options) (Result, error) {
 			return Result{}, err
 		}
 	}
-	if err := writeLatestAIArtifacts(opts.Root, opts.Now, prompt, confirmedText); err != nil {
+	investigationArtifact, confirmedArtifact, err := writeLatestAIArtifacts(opts.Root, opts.Now, prompt, confirmedText)
+	if err != nil {
 		return Result{}, err
 	}
 	if opts.OutputPath != "" {
@@ -153,22 +156,29 @@ func Build(opts Options) (Result, error) {
 	}
 
 	return Result{
-		SessionDir: sessionDir,
-		PromptPath: filepath.Join(sessionDir, "investigation-prompt.txt"),
-		Candidates: candidates,
+		SessionDir:             sessionDir,
+		PromptPath:             filepath.Join(sessionDir, "investigation-prompt.txt"),
+		InvestigationArtifact:  investigationArtifact,
+		ConfirmedFilesArtifact: confirmedArtifact,
+		Candidates:             candidates,
 	}, nil
 }
 
-func writeLatestAIArtifacts(root string, now time.Time, investigationText string, confirmedText string) error {
+func writeLatestAIArtifacts(root string, now time.Time, investigationText string, confirmedText string) (string, string, error) {
 	dir := artifacts.AIGeneratedDir(root)
 	if err := os.MkdirAll(dir, 0o755); err != nil {
-		return err
+		return "", "", err
 	}
 	stamp := now.Format("20060102-150405")
-	if err := os.WriteFile(filepath.Join(dir, stamp+"-investigation.txt"), []byte(investigationText), 0o644); err != nil {
-		return err
+	investigationPath := filepath.Join(dir, stamp+"-investigation.txt")
+	confirmedPath := filepath.Join(dir, stamp+"-confirmed-files.txt")
+	if err := os.WriteFile(investigationPath, []byte(investigationText), 0o644); err != nil {
+		return "", "", err
 	}
-	return os.WriteFile(filepath.Join(dir, stamp+"-confirmed-files.txt"), []byte(confirmedText), 0o644)
+	if err := os.WriteFile(confirmedPath, []byte(confirmedText), 0o644); err != nil {
+		return "", "", err
+	}
+	return investigationPath, confirmedPath, nil
 }
 
 func ExpandKeywords(bug, module, feature string, extra []string, groups map[string][]string) []string {

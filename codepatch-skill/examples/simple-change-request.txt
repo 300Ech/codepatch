@@ -6,16 +6,13 @@ Expected AI behavior:
 1. Inspect available context.
 2. Generate a unified git diff.
 3. Save it to `.codepatch/ai-generated/YYYYMMDD-HHMMSS-user-profile-null-display-name.patch` if possible.
-4. Do not apply it even if the user asks.
+4. Do not apply it during patch generation.
 5. Respond in compact mode.
 
 Expected user-facing response:
 
 Patch generated:
 .codepatch/ai-generated/YYYYMMDD-HHMMSS-user-profile-null-display-name.patch
-
-Changed:
-- UserProfileViewModel.kt
 
 Not applied.
 

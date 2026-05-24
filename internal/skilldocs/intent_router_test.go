@@ -10,11 +10,9 @@ func TestApplyIntentNeverExecutesCodepatchApply(t *testing.T) {
 	doc := strings.ToLower(readIntentRouter(t))
 	mustContain(t, doc, "- apply it")
 	mustContain(t, doc, "- apply with codepatch")
-	mustContain(t, doc, "do not apply")
-	mustContain(t, doc, "never run `codepatch apply`")
-	mustContain(t, doc, "do not execute the command")
-	mustContain(t, doc, "run manually:")
-	mustContain(t, doc, "codepatch apply .codepatch/ai-generated/<timestamp>-fix.patch")
+	mustContain(t, doc, "apply response:")
+	mustContain(t, doc, "applied:")
+	mustContain(t, doc, "changed:")
 }
 
 func TestVerifyIntentNeverExecutesVerification(t *testing.T) {
@@ -23,10 +21,10 @@ func TestVerifyIntentNeverExecutesVerification(t *testing.T) {
 	mustContain(t, doc, "- run build")
 	mustContain(t, doc, "- compile")
 	mustContain(t, doc, "- run gradle")
-	mustContain(t, doc, "do not run verification")
-	mustContain(t, doc, "never run `codepatch verify`")
 	mustContain(t, doc, "do not run gradle/build/test commands")
-	mustContain(t, doc, "codepatch verify --ai-report")
+	mustContain(t, doc, "verify response:")
+	mustContain(t, doc, "verification:")
+	mustContain(t, doc, "ai report:")
 }
 
 func TestPatchIntentGeneratesPatchOnly(t *testing.T) {
@@ -68,14 +66,14 @@ func TestOnlyAiGeneratedArtifactsMayBeWritten(t *testing.T) {
 
 func TestManualCommandIncludedForApplyAndVerify(t *testing.T) {
 	doc := strings.ToLower(readIntentRouter(t))
-	mustContain(t, doc, "run manually:")
+	mustContain(t, doc, "run:")
 	mustContain(t, doc, "codepatch apply .codepatch/ai-generated/<timestamp>-fix.patch")
-	mustContain(t, doc, "codepatch verify --ai-report")
+	mustContain(t, doc, ".codepatch/sessions/<timestamp>/ai-report.txt")
 }
 
 func TestSkillConfigIsPatchProducerOnly(t *testing.T) {
 	doc := strings.ToLower(readSkillText(t))
-	mustContain(t, doc, "mode: patch-producer-only")
+	mustContain(t, doc, "mode: patch-first")
 	mustContain(t, doc, "auto_apply: false")
 	mustContain(t, doc, "auto_verify: false")
 	mustContain(t, doc, "allow_shell_apply: false")
@@ -83,11 +81,11 @@ func TestSkillConfigIsPatchProducerOnly(t *testing.T) {
 	mustContain(t, doc, "allow_source_edits: false")
 }
 
-func TestPatchGenerationRulesForbidExecution(t *testing.T) {
+func TestPatchGenerationRulesAllowOnlyExplicitExecutorUse(t *testing.T) {
 	doc := strings.ToLower(readPatchGenerationRules(t))
 	mustContain(t, doc, "do not run `git apply`")
-	mustContain(t, doc, "do not run `codepatch apply`")
-	mustContain(t, doc, "do not run `codepatch verify`")
+	mustContain(t, doc, "do not run `codepatch apply` unless the user explicitly asks to apply")
+	mustContain(t, doc, "do not run `codepatch verify` unless the user explicitly asks to verify")
 	mustContain(t, doc, "do not run gradle/build/test/compile commands")
 }
 

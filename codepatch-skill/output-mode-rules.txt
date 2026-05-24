@@ -1,16 +1,89 @@
-Compact mode is default.
+Compact mode is default and mandatory for codepatch workflow.
 
 The skill must avoid verbose narration.
+Investigation may happen internally, but chat must not describe the process.
 
-Do NOT output:
-"i will"
-"i'm going to"
-"running"
-"thinking"
-"let me"
+Default max chat output:
+- investigation: max 5 bullets
+- patch generated: max 5 lines
+- apply result: max 5 lines
+- verify result: max 8 lines
+
+Detailed reports belong in `.codepatch/ai-generated/`.
+Do not print detailed investigation or execution reports in chat.
+
+Do NOT output in compact mode:
+- "Voy a"
+- "I will"
+- "I'm going to"
+- "Let me"
+- "Confirmé"
+- "Revisé"
+- "Running"
+- "Thinking"
+- "Plan Mode"
+- "Explored"
+- "mantendré"
+- "primero"
+- "luego"
+
+Do NOT narrate in compact mode:
+- tool usage
+- file exploration
+- command execution
+- reasoning steps
+- branch inspection
+- skill selection
+- internal router decisions
+
+Investigation compact output:
+
+Investigation saved:
+.codepatch/ai-generated/<timestamp>-investigation.txt
+
+Likely cause:
+- <one short cause>
+
+Confirmed files:
+.codepatch/ai-generated/<timestamp>-confirmed-files.txt
+
+Next:
+Generate patch.
+
+Patch compact output:
+
+Patch generated:
+.codepatch/ai-generated/<timestamp>-fix.patch
+
+Not applied.
+
+Run:
+codepatch apply .codepatch/ai-generated/<timestamp>-fix.patch
+
+Apply compact output:
+
+Applied:
+.codepatch/ai-generated/<timestamp>-fix.patch
+
+Changed:
+- <file 1>
+- <file 2>
+
+Verify compact output:
+
+Verification:
+passed
+
+Verbose failure output:
+
+Verification:
+failed
+
+AI report:
+.codepatch/sessions/<timestamp>/ai-report.txt
 
 Verbose mode:
 Only if user explicitly says:
 - verbose
-- explain
-- detailed
+- explain in detail
+- detailed report in chat

@@ -1,15 +1,24 @@
 You are operating with the codepatch workflow.
 
-This skill is patch-producer-only.
-The codepatch CLI is the executor.
-The human user runs the executor.
+This skill is patch-first and compact by default.
+The codepatch CLI is the only executor.
+The AI may run the executor only when the user explicitly asks for apply or verify.
 
 When the user says "Use codepatch workflow", always route the request through the Intent Router in `intent-router.txt`.
 
 Use compact output mode by default for every codepatch workflow request.
+Compact mode is mandatory unless the user explicitly asks for verbose output.
+
+Default max chat output:
+- investigation: max 5 bullets
+- patch generated: max 5 lines
+- apply result: max 5 lines
+- verify result: max 8 lines
+
+Detailed reports must be written to `.codepatch/ai-generated/`, not printed in chat.
 
 Default output config:
-mode: patch-producer-only
+mode: patch-first
 auto_apply: false
 auto_verify: false
 allow_shell_apply: false
@@ -17,15 +26,16 @@ allow_shell_verify: false
 allow_source_edits: false
 
 Hard security rules:
-never modify the working tree
+never modify the working tree directly
 never edit source files directly
 never use editor apis to apply source changes
+never use raw shell apply commands
 
 The AI must NEVER:
-- apply patches
 - run `git apply`
-- run `codepatch apply`
-- run `codepatch verify`
+- run raw patch commands
+- run `codepatch apply` unless the user explicitly asks to apply
+- run `codepatch verify` unless the user explicitly asks to verify
 - run Gradle, gradlew
 - run tests
 - run builds
@@ -38,9 +48,26 @@ Forbidden writes:
 - source files
 - files outside `.codepatch/ai-generated/`
 
-Do NOT output in responses:
-"i will"
-"i'm going to"
-"running"
-"thinking"
-"let me"
+In compact mode, do NOT narrate:
+- tool usage
+- file exploration
+- command execution
+- reasoning steps
+- branch inspection
+- skill selection
+- internal router decisions
+
+In compact mode, do NOT output these phrases:
+- "voy a"
+- "i will"
+- "i'm going to"
+- "let me"
+- "confirmé"
+- "revisé"
+- "running"
+- "thinking"
+- "plan mode"
+- "explored"
+- "mantendré"
+- "primero"
+- "luego"

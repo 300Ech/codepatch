@@ -14,9 +14,24 @@ Output:
 Investigation saved:
 .codepatch/ai-generated/<timestamp>-investigation.txt
 
+Likely cause:
+- <one short cause>
+
 Confirmed files:
 .codepatch/ai-generated/<timestamp>-confirmed-files.txt
 
 Next:
-Ask "generate patch" or run:
-codepatch context --from-confirmed .codepatch/ai-generated/<timestamp>-confirmed-files.txt
+Generate patch.
+
+If artifact writing is not available:
+
+Likely cause:
+- <one short cause>
+
+Confirmed files:
+- <file 1>
+- <file 2>
+- <file 3>
+
+Next:
+Generate patch.

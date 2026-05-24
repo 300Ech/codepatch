@@ -4,16 +4,18 @@ Apply and verify.
 
 Expected skill behavior:
 - Detect apply intent and verify intent.
-- Do not apply the patch.
-- Do not run verification.
+- Apply only with `codepatch apply`.
+- Verify only with `codepatch verify`.
 - If no patch exists but confirmed files exist, generate a patch and save it under `.codepatch/ai-generated/`.
-- Respond with manual commands only.
+- Respond in compact mode.
 
 Expected user-facing response:
 
-Patch ready:
+Applied:
 .codepatch/ai-generated/YYYYMMDD-HHMMSS-fix.patch
 
-Run manually:
-codepatch apply .codepatch/ai-generated/YYYYMMDD-HHMMSS-fix.patch
-codepatch verify --ai-report
+Changed:
+- PushService.kt
+
+Verification:
+passed

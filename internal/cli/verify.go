@@ -35,21 +35,7 @@ func newVerifyCommand() *cobra.Command {
 				fmt.Println("No verification commands configured.")
 				return nil
 			}
-			if aiReport || alwaysReport {
-				return runVerifyWithAIReport(root, cfg, git, alwaysReport)
-			}
-			for _, command := range cfg.Verify {
-				fmt.Printf("Running: %s\n", command)
-				out, err := runner.Run(command, root)
-				if out != "" {
-					fmt.Print(out)
-				}
-				if err != nil {
-					return err
-				}
-			}
-			fmt.Println("Verification completed successfully.")
-			return nil
+			return runVerifyWithAIReport(root, cfg, git, alwaysReport)
 		},
 	}
 
@@ -63,15 +49,11 @@ func runVerifyWithAIReport(root string, cfg config.Config, git gitpkg.Runner, al
 	commandCount := 0
 	for _, command := range cfg.Verify {
 		commandCount++
-		fmt.Printf("Running: %s\n", command)
 		fmt.Fprintf(&raw, "$ %s\n", command)
 		result, err := runner.RunWithResult(command, root)
 		raw.WriteString(result.Output)
 		if !strings.HasSuffix(result.Output, "\n") {
 			raw.WriteString("\n")
-		}
-		if result.Output != "" {
-			fmt.Print(result.Output)
 		}
 		if err == nil {
 			fmt.Fprintf(&raw, "# exit code: %d\n\n", result.ExitCode)
@@ -84,25 +66,26 @@ func runVerifyWithAIReport(root string, cfg config.Config, git gitpkg.Runner, al
 			return reportErr
 		}
 		recordVerifyMetrics(root, cfg, output, raw.String(), command, commandCount, false)
+		fmt.Println("Verification:")
+		fmt.Println("failed")
 		fmt.Println()
-		fmt.Println("Verification failed.")
-		fmt.Println("AI report written to:")
-		fmt.Println(output.ReportPath)
-		fmt.Println()
-		fmt.Println("Raw log:")
-		fmt.Println(output.RawLogPath)
+		fmt.Println("AI report:")
+		fmt.Println(relDisplayPath(root, output.ReportPath))
 		return err
 	}
-	fmt.Println("Verification completed successfully.")
+	fmt.Println("Verification:")
+	fmt.Println("passed")
 	if alwaysReport {
 		output, err := generateVerifyReport(root, cfg, git, "all verification commands", 0, raw.String())
 		if err != nil {
 			return err
 		}
 		recordVerifyMetrics(root, cfg, output, raw.String(), "all verification commands", commandCount, true)
-		fmt.Println("AI report written to:")
-		fmt.Println(output.ReportPath)
-	} else {
+		fmt.Println()
+		fmt.Println("AI report:")
+		fmt.Println(relDisplayPath(root, output.ReportPath))
+	}
+	if !alwaysReport {
 		record := metrics.NewRecord("verify", cfg.Metrics.TokenCharsRatio)
 		record.Success = true
 		record.Result = "verify_passed"

@@ -61,15 +61,17 @@ func newInvestigateCommand() *cobra.Command {
 			if err != nil {
 				return err
 			}
-			fmt.Println("Investigation prompt written to:")
-			if output != "" {
-				fmt.Println(output)
-			} else {
-				fmt.Println(result.PromptPath)
-			}
+			fmt.Println("Investigation saved:")
+			fmt.Println(relDisplayPath(root, result.InvestigationArtifact))
 			fmt.Println()
-			fmt.Println("Session:")
-			fmt.Println(result.SessionDir)
+			fmt.Println("Likely cause:")
+			fmt.Println("- See investigation artifact.")
+			fmt.Println()
+			fmt.Println("Confirmed files:")
+			fmt.Println(relDisplayPath(root, result.ConfirmedFilesArtifact))
+			fmt.Println()
+			fmt.Println("Next:")
+			fmt.Println("Generate patch.")
 			promptData, _ := os.ReadFile(result.PromptPath)
 			snippetsData, _ := os.ReadFile(filepath.Join(result.SessionDir, "snippets.txt"))
 			flowData, _ := os.ReadFile(filepath.Join(result.SessionDir, "flow-map.txt"))
@@ -128,4 +130,12 @@ func splitCSV(input string) []string {
 		}
 	}
 	return out
+}
+
+func relDisplayPath(root string, path string) string {
+	rel, err := filepath.Rel(root, path)
+	if err != nil {
+		return path
+	}
+	return filepath.ToSlash(rel)
 }
